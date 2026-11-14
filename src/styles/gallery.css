@@ -1,0 +1,156 @@
+/* ───────────────────────── Gallery stage ───────────────────────── */
+.gallery {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none; /* we handle horizontal swipes ourselves */
+  user-select: none;
+  -webkit-user-select: none;
+  opacity: 0;
+  transition: opacity 1.4s var(--ease);
+}
+.app.is-ready .gallery {
+  opacity: 1;
+}
+.gallery.is-dragging {
+  cursor: grabbing;
+}
+
+.gallery__track {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+
+.gallery__empty {
+  position: absolute;
+  top: 50%;
+  width: 100%;
+  text-align: center;
+  font-size: var(--fs-xs);
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* A slot is a zero-size anchor at the card's centre; JS sets its translateX,
+   --s (scale) and --focus (0…1, how centred it is). */
+.slot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+  --s: 0.585;
+  --focus: 0;
+}
+
+.card {
+  position: absolute;
+  width: var(--lw);
+  height: var(--lh);
+  left: calc(var(--lw) / -2);
+  top: calc(var(--lh) / -2);
+  transform: scale(var(--s));
+  transform-origin: 50% 50%;
+  display: block;
+  cursor: inherit;
+}
+
+.card__inner {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: block;
+  transition: transform 0.9s var(--ease-out);
+}
+
+.card__media {
+  transition: transform 1.4s var(--ease-out);
+}
+
+.card__cue {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f5f4ef;
+  text-shadow: 0 0 18px rgba(0, 0, 0, 0.35);
+  opacity: calc(var(--focus) * var(--focus));
+  pointer-events: none;
+  padding-left: var(--track);
+}
+
+/* category revealed underneath the hovered card */
+.slot__label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font-size: 9px;
+  letter-spacing: 0.26em;
+  color: var(--muted);
+  padding-left: 0.26em;
+  transform: translate(-50%, calc(var(--lh) * var(--s) / 2 + 16px));
+  opacity: 0;
+  transition: opacity 0.5s var(--ease);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .gallery:not(.is-dragging) .slot:hover .card__media {
+    transform: scale(1.07);
+  }
+  .gallery:not(.is-dragging) .slot:hover .slot__label {
+    opacity: 1;
+    transition-delay: 0.08s;
+  }
+}
+.card:focus-visible {
+  outline-offset: 6px;
+}
+
+/* ───────────────────────── Media / placeholders ───────────────────────── */
+.media {
+  position: absolute;
+  inset: 0;
+  background-color: var(--tone, #2b2622);
+  background-image:
+    radial-gradient(120% 90% at 30% 25%, rgba(255, 255, 255, 0.09), transparent 60%),
+    radial-gradient(140% 120% at 70% 110%, rgba(0, 0, 0, 0.28), transparent 60%);
+  overflow: hidden;
+}
+/* fine film grain over the placeholder */
+.media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.16;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  pointer-events: none;
+  transition: opacity 0.6s var(--ease);
+}
+.media.is-loaded::after {
+  opacity: 0;
+}
+.media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.9s var(--ease);
+}
+.media.is-loaded img {
+  opacity: 1;
+}
+.media--contain img {
+  object-fit: contain;
+}
+.media--contain.is-loaded {
+  background: transparent;
+}
