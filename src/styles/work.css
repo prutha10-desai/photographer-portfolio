@@ -1,0 +1,288 @@
+/* ───────────────────────── Inner pages scroll normally ───────────────────────── */
+html[data-page]:not([data-page="home"]),
+html[data-page]:not([data-page="home"]) body,
+html[data-page]:not([data-page="home"]) #root {
+  height: auto;
+}
+html[data-page]:not([data-page="home"]) body {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: auto;
+  min-height: 100vh;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ───────────────────────── Global page nav ───────────────────────── */
+.header--page {
+  position: fixed;
+  padding-bottom: 26px;
+  /* solid behind the type, fading out so work slides under it softly */
+  background: linear-gradient(
+    to bottom,
+    var(--bg) 0%,
+    var(--bg) 58%,
+    color-mix(in srgb, var(--bg) 0%, transparent) 100%
+  );
+}
+
+.header__page {
+  justify-self: start;
+  margin-top: 6px;
+  padding: 4px 0;
+  font-size: var(--fs-xs);
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  font-weight: 600;
+  line-height: 1;
+}
+
+a.header__name-btn {
+  transition: opacity 0.4s var(--ease);
+}
+a.header__name-btn:hover {
+  opacity: 0.6;
+}
+
+/* ───────────────────────── Videos & Photography page ───────────────────────── */
+.work {
+  padding: clamp(150px, 24vh, 230px) var(--edge) 0;
+  animation: page-in 1.1s var(--ease-out) both;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.work__intro {
+  text-align: center;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(17px, 1.4vw, 21px);
+  color: var(--muted);
+  margin-bottom: clamp(90px, 15vh, 170px);
+}
+
+.work__empty {
+  position: static;
+  padding: 10vh 0;
+}
+
+.work__list {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(110px, 19vh, 220px);
+}
+
+/* one piece = media + caption */
+.piece {
+  margin: 0;
+  width: min(100%, var(--w));
+  align-self: center;
+  opacity: 0;
+  transform: translateY(32px);
+  transition:
+    opacity 1.3s var(--ease),
+    transform 1.5s var(--ease-out);
+}
+.piece.is-in {
+  opacity: 1;
+  transform: none;
+}
+.piece[data-align="left"] {
+  align-self: flex-start;
+}
+.piece[data-align="right"] {
+  align-self: flex-end;
+}
+
+.piece[data-shape="wide"] {
+  --w: 1040px;
+}
+.piece[data-shape="land"] {
+  --w: 800px;
+}
+.piece[data-shape="square"] {
+  --w: 600px;
+}
+.piece[data-shape="portrait"] {
+  --w: 500px;
+}
+.piece[data-shape="tall"] {
+  --w: 360px;
+}
+
+.piece__frame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.piece__media {
+  transition: transform 1.6s var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .piece[data-kind="photo"] .piece__frame:hover .piece__media {
+    transform: scale(1.03);
+  }
+}
+
+/* label on an empty slot, so it's clear what file belongs there */
+.piece__placeholder {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: var(--track);
+  color: rgba(245, 244, 239, 0.62);
+  font-size: var(--fs-xs);
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  font-weight: 600;
+  pointer-events: none;
+  transition: opacity 0.6s var(--ease);
+}
+.media.is-loaded ~ .piece__placeholder {
+  opacity: 0;
+}
+
+/* video */
+.piece__video {
+  position: absolute;
+  inset: 0;
+}
+.piece__video video {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.9s var(--ease);
+}
+.piece__video.is-ready video {
+  opacity: 1;
+}
+
+.piece__sound {
+  position: absolute;
+  z-index: 3;
+  right: 14px;
+  bottom: 12px;
+  padding: 6px 0;
+  color: #f5f4ef;
+  text-shadow: 0 0 14px rgba(0, 0, 0, 0.45);
+  font-size: var(--fs-xs);
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  font-weight: 600;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.5s var(--ease);
+}
+.piece__frame:hover .piece__sound,
+.piece__sound:focus-visible,
+.piece__sound[aria-pressed="true"] {
+  opacity: 1;
+}
+@media (hover: none) {
+  .piece__sound {
+    opacity: 0.85;
+  }
+}
+
+/* caption */
+.piece__caption {
+  margin-top: 18px;
+}
+.piece__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 1.6em;
+  row-gap: 8px;
+  font-size: var(--fs-xs);
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.piece__index {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.piece__title {
+  flex: 1;
+}
+.piece__kind {
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.26em;
+}
+.piece__desc {
+  margin-top: 12px;
+  max-width: 46ch;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(16px, 1.15vw, 19px);
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.work__end {
+  display: flex;
+  justify-content: center;
+  padding: clamp(120px, 20vh, 220px) 0 calc(var(--edge) + 40px);
+}
+
+/* ───────────────────────── Mobile ───────────────────────── */
+@media (max-width: 640px) {
+  .header__page {
+    margin-top: 2px;
+    max-width: 9em;
+    line-height: 1.5;
+    padding: 0;
+  }
+  .header--page {
+    padding-bottom: 20px;
+  }
+  .work {
+    padding-top: 128px;
+  }
+  .work__intro {
+    margin-bottom: 72px;
+  }
+  .work__list {
+    gap: 88px;
+  }
+  .piece,
+  .piece[data-align] {
+    align-self: center;
+    width: 100%;
+  }
+  .piece[data-shape="tall"] {
+    width: 78%;
+  }
+  .piece__caption {
+    margin-top: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece {
+    opacity: 1;
+    transform: none;
+  }
+}
