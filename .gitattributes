@@ -1,0 +1,3 @@
+public/media/projects/project-01/video.mov filter=lfs diff=lfs merge=lfs -text
+public/media/projects/project-02/video.mp4 filter=lfs diff=lfs merge=lfs -text
+public/media/projects/project-03/video.mp4 filter=lfs diff=lfs merge=lfs -text
