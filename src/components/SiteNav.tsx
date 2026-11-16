@@ -1,51 +1,59 @@
-import { useEffect } from "react";
-import { Link, navigate, ROUTES } from "../router";
+import { useEffect, useRef } from "react";
+import { navigate } from "../hooks/useRoute";
+import { RouteLink } from "./RouteLink";
 
-interface Props {
-  /** Text on the left. Ignored when `homeLink` is set. */
-  title?: string;
-  /** Show a "Home" link on the left instead of the page name. */
-  homeLink?: boolean;
-  /** Show JAINAM BHAVSAR in the middle (default true). */
-  showName?: boolean;
-}
+/** How far (px) the page scrolls before the stacked name has fully faded out. */
+const NAME_FADE_DISTANCE = 120;
 
-/**
- * Global navigation for inner pages: left label · name in the middle · CLOSE (→ home).
- * Escape also returns home.
- */
-export function SiteNav({ title, homeLink = false, showName = true }: Props) {
+/** Info page navigation: HOME on the left, the stacked name in the middle, CLOSE × (→ home) on the right. Escape also goes home. */
+export function SiteNav({ fadeNameOnScroll = false }: { fadeNameOnScroll?: boolean } = {}) {
+  const nameRef = useRef<HTMLParagraphElement>(null);
+
+  /* Fade the stacked name out as soon as the visitor starts scrolling down; it returns at the top. */
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && navigate(ROUTES.home);
+    const name = nameRef.current;
+    if (!fadeNameOnScroll || !name) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const o = Math.min(1, Math.max(0, 1 - window.scrollY / NAME_FADE_DISTANCE));
+      name.style.opacity = String(o);
+      name.style.pointerEvents = o < 0.05 ? "none" : "";
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      cancelAnimationFrame(raf);
+    };
+  }, [fadeNameOnScroll]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && navigate("home");
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   return (
     <header className="header header--page">
-      {homeLink ? (
-        <Link to={ROUTES.home} className="link header__page">
-          Home
-        </Link>
-      ) : (
-        <p className="header__page">{title}</p>
-      )}
-
-      {showName ? (
-        <h1 className="header__name">
-          <Link to={ROUTES.home} className="header__name-btn" aria-label="Jainam Bhavsar — home">
-            <span>Jainam</span>
-            <span>Bhavsar</span>
-          </Link>
-        </h1>
-      ) : (
-        <span />
-      )}
-
+      <RouteLink to="home" className="link header__page">
+        Home
+      </RouteLink>
+      <p ref={nameRef} className="header__name">
+        <RouteLink to="home" className="header__name-btn" aria-label="Jainam Bhavsar — home">
+          <span>Jainam</span>
+          <span>Bhavsar</span>
+        </RouteLink>
+      </p>
       <div className="header__right">
-        <Link to={ROUTES.home} className="link">
+        <RouteLink to="home" className="link">
           Close <span className="header__x" aria-hidden="true">×</span>
-        </Link>
+        </RouteLink>
       </div>
     </header>
   );

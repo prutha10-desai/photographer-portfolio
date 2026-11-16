@@ -4,7 +4,8 @@ import App from "./App";
 import "./styles/global.css";
 import "./styles/gallery.css";
 import "./styles/modal.css";
-import "./styles/work.css";
+import "./styles/pages.css";
+import "./styles/exhibition.css";
 import "./styles/info.css";
 
 createRoot(document.getElementById("root")!).render(

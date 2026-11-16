@@ -1,35 +1,56 @@
+import type { ProjectType } from "../types/project";
 import type { Theme } from "../hooks/useTheme";
-import { Link, ROUTES } from "../router";
+import type { Route } from "../hooks/useRoute";
+import { RouteLink } from "./RouteLink";
 
 interface Props {
+  /** Exhibition currently open (underlines its link). */
+  current?: ProjectType;
   theme: Theme;
   onToggleTheme: () => void;
+  /** When given, an INDEX link appears before INFO (exhibition pages). */
+  onIndex?: () => void;
+  indexOpen?: boolean;
 }
 
-/** Home page header. Videos and Photography both open the Videos & Photography page. */
-export function Header({ theme, onToggleTheme }: Props) {
+const LINKS: { label: string; type: ProjectType; to: Route }[] = [
+  { label: "Videos", type: "video", to: "videos" },
+  { label: "Photography", type: "photography", to: "photography" },
+];
+
+/** Site header: VIDEOS · PHOTOGRAPHY, the stacked name (home), INDEX (exhibitions only), INFO and the theme dot. */
+export function Header({ current, theme, onToggleTheme, onIndex, indexOpen }: Props) {
   return (
     <header className="header">
       <nav className="header__nav" aria-label="Work">
-        <Link to={ROUTES.work} className="link">
-          Videos
-        </Link>
-        <Link to={ROUTES.work} className="link">
-          Photography
-        </Link>
+        {LINKS.map((l) => (
+          <RouteLink
+            key={l.to}
+            to={l.to}
+            className={`link ${current === l.type ? "is-current" : ""}`}
+            aria-current={current === l.type ? "page" : undefined}
+          >
+            {l.label}
+          </RouteLink>
+        ))}
       </nav>
 
       <h1 className="header__name">
-        <span className="header__name-btn" aria-label="Jainam Bhavsar">
+        <RouteLink to="home" className="header__name-btn" aria-label="Jainam Bhavsar — home">
           <span>Jainam</span>
           <span>Bhavsar</span>
-        </span>
+        </RouteLink>
       </h1>
 
       <div className="header__right">
-        <Link to={ROUTES.info} className="link">
+        {onIndex && (
+          <button type="button" className="link" onClick={onIndex} aria-haspopup="dialog" aria-expanded={!!indexOpen}>
+            Index
+          </button>
+        )}
+        <RouteLink to="info" className="link">
           Info
-        </Link>
+        </RouteLink>
         <button
           type="button"
           className="theme-dot"

@@ -2,6 +2,7 @@ import { useEffect, type MouseEvent } from "react";
 import { useSmoothScroll } from "../hooks/useSmoothScroll";
 import { SiteNav } from "../components/SiteNav";
 import { MediaImage } from "../components/MediaImage";
+import JBMark from "../components/JBMark";
 
 /**
  * ─────────────────────────────────────────────────────────────────────────
@@ -60,7 +61,7 @@ export function InfoPage() {
 
   return (
     <div className="page about">
-      <SiteNav homeLink showName={false} />
+      <SiteNav fadeNameOnScroll />
 
       <main className="about__main">
         <div className="about__portrait">
@@ -69,7 +70,12 @@ export function InfoPage() {
 
         <p className="about__desc">{INFO.description}</p>
 
-        <h1 className="about__name">{INFO.name}</h1>
+        {/* JB monogram — uses the text colour, so it switches with light/dark theme */}
+        <JBMark className="about__mark" size={96} title="" />
+
+        <h1 className="about__name">
+          {INFO.name}
+        </h1>
 
         <p className="about__tagline">“{INFO.tagline}”</p>
 
@@ -119,7 +125,7 @@ export function InfoPage() {
         </section>
       </main>
 
-      <footer className="about__footer">© Made by Prutha Desai +91 9510211654</footer>
+      <footer className="about__footer">© Made by Prutha Desai +91 9510211654 </footer>
     </div>
   );
 }

@@ -1,21 +1,23 @@
 import { useLayoutEffect } from "react";
-import { ROUTES, usePath } from "./router";
+import { useRoute } from "./hooks/useRoute";
 import { useTheme } from "./hooks/useTheme";
 import { HomePage } from "./pages/HomePage";
-import { WorkPage } from "./pages/WorkPage";
+import { ExhibitionPage } from "./pages/ExhibitionPage";
 import { InfoPage } from "./pages/InfoPage";
 
 export default function App() {
-  const path = usePath();
+  const route = useRoute();
   const { theme, toggle } = useTheme();
-  const page = path === ROUTES.work ? "work" : path === ROUTES.info ? "info" : "home";
 
-  // the home gallery locks page scroll; inner pages scroll normally
+  // home + exhibitions lock page scroll (they scroll inside); the Info page scrolls normally
   useLayoutEffect(() => {
-    document.documentElement.dataset.page = page;
-  }, [page]);
+    document.documentElement.dataset.page = route;
+  }, [route]);
 
-  if (page === "work") return <WorkPage />;
-  if (page === "info") return <InfoPage />;
+  if (route === "info") return <InfoPage />;
+  if (route === "videos" || route === "photography") {
+    const type = route === "videos" ? "video" : "photography";
+    return <ExhibitionPage key={type} type={type} theme={theme} onToggleTheme={toggle} />;
+  }
   return <HomePage theme={theme} onToggleTheme={toggle} />;
 }

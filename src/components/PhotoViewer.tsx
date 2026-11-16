@@ -1,13 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Project } from "../types/project";
 import { resolveMediaUrl } from "../services/media";
+import { projectImages } from "../utils/projectImages";
 import { MediaImage } from "./MediaImage";
 
 /** Large single-image viewer with prev / next, arrow keys and swipe. */
-export function PhotoViewer({ project, onIndexChange }: { project: Project; onIndexChange?: (i: number, total: number) => void }) {
-  const images = useMemo(() => (project.images?.length ? project.images : [project.thumbnail]), [project]);
+interface Props {
+  project: Project;
+  /** Photo to open on (defaults to the first). */
+  startIndex?: number;
+  onIndexChange?: (i: number, total: number) => void;
+}
+
+export function PhotoViewer({ project, startIndex = 0, onIndexChange }: Props) {
+  const images = useMemo(() => projectImages(project), [project]);
   const total = images.length;
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() => Math.min(Math.max(0, startIndex), total - 1));
   const swipe = useRef<{ x: number; y: number } | null>(null);
 
   const go = useCallback((d: number) => setIndex((i) => (i + d + total) % total), [total]);
@@ -26,7 +34,7 @@ export function PhotoViewer({ project, onIndexChange }: { project: Project; onIn
   // warm the next photo so navigation feels instant
   useEffect(() => {
     if (total < 2) return;
-    const next = resolveMediaUrl(images[(index + 1) % total]);
+    const next = resolveMediaUrl(images[(index + 1) % total].src);
     if (next) {
       const img = new Image();
       img.decoding = "async";
@@ -46,15 +54,16 @@ export function PhotoViewer({ project, onIndexChange }: { project: Project; onIn
         if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(e.clientY - s.y)) go(dx < 0 ? 1 : -1);
       }}
     >
-      <div className="photos__frame" key={images[index]}>
+      <div className="photos__frame" key={`${index}-${images[index].src}`}>
         <MediaImage
-          src={images[index]}
-          alt={`${project.title} — photograph ${index + 1} of ${total}`}
+          src={images[index].src}
+          alt={images[index].title ?? `${project.title} — photograph ${index + 1} of ${total}`}
           seed={`${project.id}-${index}`}
           tone={index === 0 ? project.placeholderColor : undefined}
           fit="contain"
           className="photos__img"
           eager
+          art
         />
       </div>
 

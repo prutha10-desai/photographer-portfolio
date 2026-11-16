@@ -27,29 +27,47 @@ npm run preview    # serve the production build
 public/media/projects/<project-id>/   ← photos & videos for each project
 src/data/projects.ts                  ← ALL project details (edit this)
 src/pages/InfoPage.tsx                ← Info page: bio, email, phone, Instagram
-src/data/work.ts                      ← Videos & Photography page items
+src/components/Exhibition.tsx         ← Videos / Photography exhibition pages
 src/services/projectService.ts        ← data-access layer (swap for a database later)
 src/types/project.ts                  ← the Project shape
 ```
 
 ---
 
-## Videos & Photography page (`/work`)
+## Videos and Photography exhibitions
 
-Clicking **Videos** or **Photography** on the home page opens this page. It shows every
-edit, reel and photograph in one vertical scroll, each with a short description.
+**VIDEOS** (`/#videos`) and **PHOTOGRAPHY** (`/#photography`) open full-page "exhibitions":
+one work per full-screen wall, scrolled with the mouse, swipe, or the keyboard
+(↓ / PageDown / Space / J for the next wall, ↑ / PageUp / Shift+Space / K for the previous one,
+Home / End for the first and last). Click a work to open it in the usual project viewer.
 
-1. Put files in `public/media/work/` (e.g. `photo-01.jpg`, `reel-01.mp4`, `reel-01-poster.jpg`).
-2. Edit `src/data/work.ts`: each entry has `kind` (`edit` / `reel` / `photo`), `title`,
-   `description`, `src`, optional `poster` (videos), `ratio` (e.g. `"9:16"`), `year`.
-   Order in the file = order on the page. Using the same file names as the placeholders
-   means you only need to drop the files in.
+Both pages read the same `src/data/projects.ts` as the home page, so there's nothing
+extra to maintain:
 
-Videos play silently on loop while on screen (visitors can turn sound on). An empty
-slot shows a placeholder labelled with the expected format, e.g. "REEL — 9:16".
+- **Videos:** one wall per `type: "video"` project, in `order`.
+- **Photography:** each `type: "photography"` project becomes a "Room" (its title,
+  `description`, and a line with category · `location` · client · year), followed by one
+  wall per photograph.
 
-Hosting: `vercel.json` and `public/_redirects` (Netlify) make `/work` load correctly
-when opened directly. On other hosts, enable "SPA fallback to index.html".
+Until real files are added, prints show generated soft, grainy placeholder artwork.
+
+### Photo details (optional)
+
+`images` can hold plain paths or objects. Mix them as you like:
+
+```ts
+images: [
+  {
+    src: "/media/projects/project-02/image-01.jpg",
+    title: "Study in Window Light",              // label title (otherwise "Project, 01")
+    caption: "One window, late afternoon.",      // short line under the title
+    exposure: "85mm · f/1.8 · 1/200s · ISO 200", // small line under a hairline
+  },
+  "/media/projects/project-02/image-02.jpg",
+],
+location: "Ahmedabad",                           // shown on labels and the room wall
+description: "A short series of quiet portraits.", // the room wall's note
+```
 
 ## Add photographs (photography project)
 
@@ -142,8 +160,8 @@ placeholder, and a video with no file shows "VIDEO COMING SOON".
 - **Gallery:** mouse wheel, trackpad, click-and-drag, touch swipe, ← → keys. The
   card in the centre grows. Hovering a card zooms it slightly and shows its
   category underneath. Click a card to open it.
-- **Videos / Photography** (top left): open the Videos & Photography page.
-- **INFO** opens the Info page (`/info`); put the portrait at `public/media/info/portrait.jpg`. **●** switches between light and dark (the choice is remembered).
+- **Videos / Photography** (top left): open that exhibition (the current one is underlined). The name goes back home.
+- **INFO** opens the Info page (`/#info`); put the portrait at `public/media/info/portrait.jpg`. **●** switches between light and dark (the choice is remembered).
 - **Project view:** PLAY / Space to play or pause, controls appear when you move the
   mouse. Photos: PREV / NEXT, ← →, or swipe. Close with CLOSE, Esc, or a click on the frame.
 

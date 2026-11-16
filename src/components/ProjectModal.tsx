@@ -6,13 +6,15 @@ import { PhotoViewer } from "./PhotoViewer";
 
 interface Props {
   project: Project | null;
+  /** Photography: which photo to open on (defaults to the first). */
+  startIndex?: number;
   onClose: () => void;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Full-screen project preview (reference screenshot 2). */
-export function ProjectModal({ project, onClose }: Props) {
+export function ProjectModal({ project, startIndex = 0, onClose }: Props) {
   // keep the last project around so content stays visible during the fade-out
   const last = useRef<Project | null>(project);
   if (project) last.current = project;
@@ -44,7 +46,7 @@ export function ProjectModal({ project, onClose }: Props) {
               (p.type === "video" ? (
                 <VideoPlayer key={p.id} project={p} />
               ) : (
-                <PhotoViewer key={p.id} project={p} onIndexChange={onIndexChange} />
+                <PhotoViewer key={`${p.id}-${startIndex}`} project={p} startIndex={startIndex} onIndexChange={onIndexChange} />
               ))}
           </div>
 

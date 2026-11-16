@@ -7,6 +7,17 @@
  */
 export type ProjectType = "video" | "photography";
 
+/** A photograph with optional details. A plain path string works too. */
+export interface ProjectImage {
+  src: string;
+  /** Shown on the exhibition label (otherwise "Project Title, 02"). */
+  title?: string;
+  /** A short line under the title. */
+  caption?: string;
+  /** Camera settings, e.g. "35mm · f/2 · 1/250s · ISO 400". */
+  exposure?: string;
+}
+
 export interface Project {
   /** Unique, URL-safe id. Also the name of the project's media folder. */
   id: string;
@@ -20,12 +31,14 @@ export interface Project {
 
   /** Video projects: the full MP4, loaded only when PLAY is pressed. */
   video?: string;
-  /** Photography projects: the photographs shown in the viewer, in order. */
-  images?: string[];
+  /** Photography projects: the photographs, in order — paths or ProjectImage objects. */
+  images?: (string | ProjectImage)[];
 
   client?: string;
   director?: string;
   year?: string;
+  /** Place, shown on exhibition labels and room walls. */
+  location?: string;
   description?: string;
 
   /** Lower numbers appear first. */
