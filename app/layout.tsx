@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Cormorant_Garamond } from "next/font/google";
 import { SiteNav } from "@/components/SiteNav";
 import "./globals.css";
-import "@/styles/gallery.css";
+import "@/styles/salon.css";
 import "@/styles/modal.css";
 import "@/styles/exhibition.css";
 import "@/styles/hero.css";

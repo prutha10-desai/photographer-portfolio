@@ -31,6 +31,8 @@ export interface Project {
 
   /** Video projects: the full MP4, loaded only when PLAY is pressed. */
   video?: string;
+  /** Video projects: a short, silent loop played on hover on the home Salon Wall. */
+  preview?: string;
   /** Photography projects: the photographs, in order — paths or ProjectImage objects. */
   images?: (string | ProjectImage)[];
 
@@ -50,4 +52,13 @@ export interface Project {
 
   /** Optional placeholder colour used while media is missing, e.g. "#6F8A5F". */
   placeholderColor?: string;
+}
+
+/** Page-level settings for the Videos and Photography exhibitions. */
+export interface ExhibitionSettings {
+  /**
+   * Full-bleed photo behind the entrance wall (a path in `public/` or a URL).
+   * Leave it out to use the exhibition's first photograph.
+   */
+  entranceImage?: string;
 }

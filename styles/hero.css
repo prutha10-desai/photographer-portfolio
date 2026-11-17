@@ -3,7 +3,7 @@
    straightens, the name fades and the horizontal gallery underneath takes over. */
 
 .home {
-  min-height: 620px;
+  min-height: 680px;
   background: var(--bg);
 }
 
@@ -149,24 +149,6 @@ html[data-entered] .hero {
   color: rgba(245, 244, 239, 0.78);
   text-shadow: 0 0 10px rgba(0, 0, 0, 0.45);
 }
-.frame__cue {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding-left: var(--track);
-  text-shadow: 0 0 18px rgba(0, 0, 0, 0.35);
-  opacity: 0;
-  transition: opacity 0.4s var(--ease);
-}
-.frame:hover .frame__cue,
-.frame:focus-visible .frame__cue {
-  opacity: 1;
-}
-.hero.is-in .frame__cue {
-  opacity: 0;
-}
 
 /* ───────── Big name ───────── */
 .hero__name {
@@ -301,4 +283,18 @@ html[data-entered] .hero {
   .hero__dot {
     animation: none;
   }
+}
+
+/* the Salon Wall has its own bottom bar */
+.hero__bar {
+  transition:
+    opacity 0.6s var(--ease),
+    visibility 0s;
+}
+.hero__bar.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.6s var(--ease),
+    visibility 0s 0.6s;
 }

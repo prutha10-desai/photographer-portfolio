@@ -1,0 +1,350 @@
+/* ───────────────────────── Home: Salon Wall ─────────────────────────
+   Works hung salon-style on a dark wall. SalonWall.tsx writes --nx / --ny
+   (−1…1, pointer or idle drift) on .salon; the wall moves against the pointer
+   and each frame moves by its own depth --d, which gives the room its depth.
+   Frame sizes are design px × --k (screen scale, set from JS). */
+
+.salon {
+  --nx: 0;
+  --ny: 0;
+  --k: 1;
+  position: relative;
+  height: 100%;
+  min-height: 680px;
+  overflow: hidden;
+  background: #0b0b0b;
+  opacity: 0;
+  transition: opacity 1.4s var(--ease);
+}
+.home__gallery.is-ready > .salon {
+  opacity: 1;
+}
+.salon:focus,
+.salon:focus-visible {
+  outline: none;
+}
+
+.salon__scroll {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+/* more than 8 works: the wall grows taller and scrolls */
+.salon__scroll.is-tall {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* ───────── Wall ───────── */
+.salon__wall {
+  position: absolute;
+  left: -10%;
+  top: -10%;
+  width: 120%;
+  height: calc(120% * var(--H, 1));
+  background: radial-gradient(ellipse at 50% 40%, #151413 0%, #0b0b0b 70%);
+  transform: translate3d(calc(var(--nx) * -70px), calc(var(--ny) * -45px), 0);
+  transition: transform 1.2s var(--ease-out);
+}
+
+/* ───────── Slots ───────── */
+.salon-slot {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+}
+.salon-slot__depth {
+  transform: translate3d(calc(var(--nx) * var(--d) * -22px), calc(var(--ny) * var(--d) * -16px), 0);
+  transition: transform 1.4s var(--ease-out);
+}
+/* the hang-in lives here, so it never fights the frame's hover transform */
+.salon-slot__hang {
+  opacity: 0;
+}
+.salon.is-shown .salon-slot__hang {
+  animation: salon-hang 1.2s var(--ease-out) calc(var(--i) * 80ms) both;
+}
+@keyframes salon-hang {
+  from {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ───────── Frame ───────── */
+.fr {
+  position: relative;
+  display: block;
+  padding: 14px;
+  background: #141312;
+  border: 10px solid #1f1d1b;
+  box-shadow:
+    0 30px 70px rgba(0, 0, 0, 0.7),
+    inset 0 0 0 1px rgba(242, 238, 230, 0.06);
+  cursor: pointer;
+  transition:
+    transform 0.8s var(--ease-out),
+    filter 0.6s var(--ease);
+}
+/* picture light */
+.fr::before {
+  content: "";
+  position: absolute;
+  left: -30%;
+  right: -30%;
+  top: -120px;
+  height: 180px;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 100%, rgba(242, 238, 230, 0.1), transparent 70%);
+  /* the glow peaks at the box's bottom edge; fade it so no hard line shows beside the frame */
+  -webkit-mask-image: linear-gradient(#000 45%, transparent);
+  mask-image: linear-gradient(#000 45%, transparent);
+}
+.fr:focus-visible {
+  outline-offset: 6px;
+}
+
+.fr__img {
+  position: relative;
+  display: block;
+  width: calc(var(--w) * var(--k) * 1px);
+  aspect-ratio: var(--r);
+  overflow: hidden;
+}
+.fr__preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.5s var(--ease);
+  pointer-events: none;
+}
+.fr__preview.is-on {
+  opacity: 1;
+}
+.fr__cue {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: var(--track);
+  color: #f5f4ef;
+  text-shadow: 0 0 18px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transition: opacity 0.4s var(--ease);
+  pointer-events: none;
+}
+.fr:focus-visible .fr__cue {
+  opacity: 1;
+}
+
+/* ───────── Plaque ───────── */
+.plaque {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 16px;
+  white-space: nowrap;
+  transition: opacity 0.5s var(--ease);
+}
+.plaque__no,
+.plaque__cat {
+  color: var(--muted);
+}
+.plaque__title {
+  font-style: italic;
+  font-size: 20px;
+  font-weight: 400;
+}
+
+/* ───────── One frame in focus: the rest dim ───────── */
+.salon__wall:has(.fr:focus-visible) .fr {
+  filter: brightness(0.45);
+}
+.salon__wall:has(.fr:focus-visible) .fr:focus-visible {
+  filter: none;
+  transform: scale(1.035);
+}
+.salon__wall:has(.fr:focus-visible) .plaque {
+  opacity: 0.35;
+}
+.salon-slot__hang:has(.fr:focus-visible) .plaque {
+  opacity: 1;
+}
+.salon-slot:has(.fr:focus-visible) {
+  z-index: 2;
+}
+/* the same for a hovering mouse (not touch, where :hover sticks after a tap) */
+@media (hover: hover) {
+  .fr:hover .fr__cue {
+    opacity: 1;
+  }
+  .salon__wall:has(.fr:hover) .fr {
+    filter: brightness(0.45);
+  }
+  .salon__wall:has(.fr:hover) .fr:hover {
+    filter: none;
+    transform: scale(1.035);
+  }
+  .salon__wall:has(.fr:hover) .plaque {
+    opacity: 0.35;
+  }
+  .salon-slot__hang:has(.fr:hover) .plaque {
+    opacity: 1;
+  }
+  .salon-slot:has(.fr:hover) {
+    z-index: 2;
+  }
+}
+
+/* ───────── Bottom bar ───────── */
+.salon__bar {
+  position: absolute;
+  z-index: 5;
+  left: var(--edge);
+  right: var(--edge);
+  bottom: calc(var(--edge) - 2px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 24px;
+  pointer-events: none;
+}
+.salon__title {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.salon__h {
+  font-style: italic;
+  font-size: 22px;
+  font-weight: 400;
+}
+.salon__count,
+.salon__hint {
+  color: var(--muted);
+}
+.salon__hint--touch {
+  display: none;
+}
+/* a soft fade behind the bar, so a low plaque never collides with its text */
+.salon::after {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 110px;
+  background: linear-gradient(rgba(11, 11, 11, 0), rgba(11, 11, 11, 0.85) 70%);
+  pointer-events: none;
+}
+
+/* ───────── Phones and touch: a vertical column ───────── */
+@media (max-width: 759px), (pointer: coarse) {
+  .salon {
+    background: radial-gradient(ellipse at 50% 40%, #151413 0%, #0b0b0b 70%);
+  }
+  /* keep the nav readable over frames scrolling underneath it */
+  .salon::before {
+    content: "";
+    position: absolute;
+    z-index: 4;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 88px;
+    background: linear-gradient(#0b0b0b, rgba(11, 11, 11, 0));
+    pointer-events: none;
+  }
+  .salon__scroll,
+  .salon__scroll.is-tall {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .salon__wall {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    height: auto;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(64px, 14vw, 96px);
+    padding: 132px 0 150px;
+    background: none;
+    transform: none;
+    transition: none;
+  }
+  .salon-slot {
+    position: relative;
+    left: auto;
+    top: auto;
+    --sx: -6vw;
+    transform: translate3d(var(--sx), var(--py, 0px), 0);
+  }
+  .salon-slot:nth-child(even) {
+    --sx: 6vw;
+  }
+  .salon-slot__depth {
+    transform: none;
+    transition: none;
+  }
+  .fr__img {
+    width: calc(min(86vw, 420px) - 48px);
+  }
+  .plaque {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    max-width: min(86vw, 420px);
+    white-space: normal;
+  }
+  /* frames hang in as they scroll into view */
+  .salon.is-shown .salon-slot__hang {
+    animation: none;
+  }
+  .salon.is-shown .salon-slot.is-in .salon-slot__hang {
+    animation: salon-hang 1.2s var(--ease-out) both;
+  }
+  .salon__bar {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 40px var(--edge) calc(var(--edge) - 2px);
+    background: linear-gradient(rgba(11, 11, 11, 0), #0b0b0b 70%);
+  }
+  .salon__hint--fine {
+    display: none;
+  }
+  .salon__hint--touch {
+    display: inline;
+  }
+}
+
+/* ───────── Reduced motion: frames sit still at their slots ───────── */
+@media (prefers-reduced-motion: reduce) {
+  .salon__wall,
+  .salon-slot__depth {
+    transform: none !important;
+    transition: none;
+  }
+  .salon-slot {
+    --py: 0px;
+  }
+  .salon-slot__hang {
+    opacity: 1;
+    animation: none !important;
+  }
+}

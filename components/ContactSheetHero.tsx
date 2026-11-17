@@ -12,13 +12,13 @@ import {
 } from "react";
 import type { Project } from "@/types/project";
 import { readEntered, writeEntered } from "@/lib/session";
-import { Gallery, type GalleryHandle } from "./Gallery";
+import { SalonWall, type SalonHandle } from "./SalonWall";
 import { MediaImage } from "./Media";
 import { ProjectModal } from "./ProjectModal";
 
 /**
  * Home. A contact-sheet hero (two slanted film strips behind the big name)
- * that straightens and hands over to the horizontal gallery on "Enter".
+ * that straightens and hands over to the Salon Wall gallery on "Enter".
  *
  *   hero ──enter──▶ entering ──1.2s──▶ gallery ──back──▶ leaving ──▶ hero
  */
@@ -58,17 +58,12 @@ export function ContactSheetHero({ projects }: { projects: Project[] }) {
   const copies = useSyncExternalStore(watchWide, isWide, () => false) ? 4 : 2;
 
   const [hovered, setHovered] = useState<Project | null>(null);
-  const [active, setActive] = useState<Project | null>(null);
   const [open, setOpen] = useState<Project | null>(null);
-  /** "Drag to explore" shows after entering, until the visitor moves the gallery. */
-  const [hint, setHint] = useState(false);
 
   const sectionRef = useRef<HTMLElement | null>(null);
-  const stripRef = useRef<HTMLDivElement | null>(null);
   const clockRef = useRef<HTMLSpanElement | null>(null);
-  const galleryRef = useRef<GalleryHandle | null>(null);
+  const wallRef = useRef<SalonHandle | null>(null);
   const timer = useRef(0);
-  const hintFrom = useRef<string | null>(null);
   const press = useRef<{ x: number; y: number } | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const dragged = useRef(false);
@@ -79,38 +74,18 @@ export function ContactSheetHero({ projects }: { projects: Project[] }) {
     return () => window.clearTimeout(timer.current);
   }, []);
 
-  /** Project whose frame on the first strip is nearest the middle of the screen. */
-  const centredIndex = useCallback(() => {
-    const frames = stripRef.current?.querySelectorAll<HTMLElement>("[data-index]");
-    const middle = window.innerWidth / 2;
-    let best = 0;
-    let bestDistance = Infinity;
-    frames?.forEach((el) => {
-      const r = el.getBoundingClientRect();
-      const distance = Math.abs(r.left + r.width / 2 - middle);
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        best = Number(el.dataset.index);
-      }
-    });
-    return best;
-  }, []);
-
+  /** Hand over to the Salon Wall once the strip has straightened. */
   const enter = useCallback(() => {
     if (phase !== "hero" || open) return;
-    const index = projects.length ? centredIndex() : 0;
-    hintFrom.current = projects[index]?.id ?? null;
-    setHint(true);
     setHovered(null);
     writeEntered(true);
     setMoved("entering");
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
-      galleryRef.current?.show(index);
       setMoved("gallery");
-      galleryRef.current?.focus();
+      wallRef.current?.focus();
     }, HANDOFF_MS);
-  }, [phase, open, projects, centredIndex]);
+  }, [phase, open]);
 
   const back = useCallback(() => {
     if (phase !== "gallery" || open) return;
@@ -122,27 +97,34 @@ export function ContactSheetHero({ projects }: { projects: Project[] }) {
 
   const closeProject = useCallback(() => setOpen(null), []);
 
-  const onActiveChange = useCallback((p: Project | null) => {
-    setActive(p);
-    if (p && hintFrom.current && p.id !== hintFrom.current) {
-      hintFrom.current = null;
-      setHint(false);
-    }
-  }, []);
-
-  // ↓ / PageDown / Space enter the gallery
+  // Enter / ↓ / PageDown / Space enter the gallery, and so does a click anywhere
+  // that isn't on a link or control (the nav keeps working as normal)
   useEffect(() => {
     if (phase !== "hero" || open) return;
+    const CONTROLS = "a, button, input, textarea, select, label, summary, [role='button'], [role='link']";
+    const onControl = (t: EventTarget | null) => t instanceof Element && !!t.closest(CONTROLS);
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const onControl = e.target instanceof HTMLElement && !!e.target.closest("button, a, input, textarea");
-      if (e.key === "ArrowDown" || e.key === "PageDown" || (e.key === " " && !onControl)) {
+      const arrows = e.key === "ArrowDown" || e.key === "PageDown";
+      if (arrows || ((e.key === "Enter" || e.key === " ") && !onControl(e.target))) {
         e.preventDefault();
         enter();
       }
     };
+    const onClick = (e: MouseEvent) => {
+      if (e.button !== 0 || e.defaultPrevented || onControl(e.target)) return;
+      if (dragged.current) {
+        dragged.current = false; // this release ended a drag, which already entered
+        return;
+      }
+      enter();
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("click", onClick);
+    };
   }, [phase, open, enter]);
 
   // Running timecode, written straight to the DOM (no re-render 24 times a second).
@@ -233,12 +215,13 @@ export function ContactSheetHero({ projects }: { projects: Project[] }) {
     press.current = null;
   };
 
-  const openFrame = (p: Project) => {
+  /** Clicking a frame enters the gallery too. */
+  const pickFrame = () => {
     if (dragged.current) {
       dragged.current = false;
       return;
     }
-    if (phase === "hero") setOpen(p);
+    enter();
   };
 
   const inHero = phase === "hero";
@@ -261,7 +244,7 @@ export function ContactSheetHero({ projects }: { projects: Project[] }) {
           tabIndex={reachable ? 0 : -1}
           aria-hidden={k >= n ? true : undefined}
           aria-label={`${p.title} — ${p.category}`}
-          onClick={() => openFrame(p)}
+          onClick={pickFrame}
           onPointerEnter={(e) => e.pointerType === "mouse" && inHero && setHovered(p)}
           onPointerLeave={() => setHovered(null)}
           onFocus={() => inHero && setHovered(p)}
@@ -277,7 +260,6 @@ export function ContactSheetHero({ projects }: { projects: Project[] }) {
               eager={letter === "A" && k < 4}
             />
           </span>
-          <span className="frame__cue xs">{p.type === "video" ? "Play" : "View"}</span>
           <span className="frame__no xs">
             {pad(index + 1)}
             {letter}
@@ -288,7 +270,6 @@ export function ContactSheetHero({ projects }: { projects: Project[] }) {
     return (
       <div
         className={`strip ${letter === "B" ? "rev strip--b" : ""} ${copies === 4 ? "strip--x4" : ""}`}
-        ref={letter === "A" ? stripRef : undefined}
         // the repeats exist only to make the loop seamless
         aria-hidden={letter === "B" ? true : undefined}
       >
@@ -297,13 +278,8 @@ export function ContactSheetHero({ projects }: { projects: Project[] }) {
     );
   };
 
-  const caption = !inGallery && phase !== "entering"
-    ? hovered
-      ? { key: hovered.id, title: hovered.title, category: hovered.category }
-      : { key: "default", title: "Selected Works", category: "" }
-    : hint || !active
-      ? { key: "hint", title: "Selected Works", category: "Drag to explore" }
-      : { key: active.id, title: active.title, category: active.category };
+  // the hovered frame's title, in the hero only (the wall has its own plaques)
+  const caption = inHero && hovered ? { key: hovered.id, title: hovered.title, category: hovered.category } : null;
 
   return (
     <>
@@ -340,25 +316,26 @@ export function ContactSheetHero({ projects }: { projects: Project[] }) {
         </section>
 
         <div className={`home__gallery ${inGallery ? "is-ready" : ""}`}>
-          <Gallery
-            ref={galleryRef}
+          <SalonWall
+            ref={wallRef}
             projects={projects}
+            shown={inGallery}
             enabled={inGallery && !open}
-            resetKey="all"
             onOpen={setOpen}
-            onActiveChange={onActiveChange}
             onLeave={back}
           />
         </div>
 
         <footer className="caption">
-          <div className="caption__inner" key={caption.key}>
-            <p className="caption__title">{caption.title}</p>
-            {caption.category && <p className="caption__category">{caption.category}</p>}
-          </div>
+          {caption && (
+            <div className="caption__inner" key={caption.key}>
+              {caption.title && <p className="caption__title">{caption.title}</p>}
+              {caption.category && <p className="caption__category">{caption.category}</p>}
+            </div>
+          )}
         </footer>
 
-        <div className="hero__bar xs">
+        <div className={`hero__bar xs ${inGallery ? "is-hidden" : ""}`} aria-hidden={inGallery ? true : undefined}>
           <p className="hero__rec" aria-hidden="true">
             <span className="hero__dot" />
             <span className="hero__rec-label">Rec</span>
@@ -366,7 +343,7 @@ export function ContactSheetHero({ projects }: { projects: Project[] }) {
               00:00:00:00
             </span>
           </p>
-          <button type="button" className="link hero__enter" onClick={inHero ? enter : back}>
+          <button type="button" className="link hero__enter" onClick={inHero ? () => enter() : back}>
             {inHero ? "Enter the gallery" : "Back"}
             <svg className={`hero__arrow ${inHero ? "" : "is-up"}`} viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
               <path d="M6 1v10M1.5 6.5 6 11l4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.1" />
