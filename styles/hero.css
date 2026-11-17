@@ -1,0 +1,304 @@
+/* ───────────────────────── Home: Contact Sheet hero ─────────────────────────
+   Two slanted film strips behind the big name. On "Enter" (.is-in) the strip
+   straightens, the name fades and the horizontal gallery underneath takes over. */
+
+.home {
+  min-height: 620px;
+  background: var(--bg);
+}
+
+.hero {
+  --fw: 300px; /* frame size */
+  --fh: 196px;
+  --gap: 12px;
+  --holes: 10; /* sprocket holes per frame */
+  --pitch: calc((var(--fw) + var(--gap)) / var(--holes));
+  /* distance from the middle of the reel to the middle of the first strip */
+  --shift: calc((var(--fh) + 52px + 28px) / 2);
+
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  overflow: hidden;
+  overflow: clip; /* never scrollable, even when an off-screen frame takes focus */
+  background: var(--bg);
+  isolation: isolate;
+  touch-action: pan-y;
+  transition:
+    opacity 0.9s var(--ease),
+    visibility 0s;
+}
+/* handed over to the gallery */
+.hero.is-gone {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.9s var(--ease),
+    visibility 0s 0.9s;
+}
+/* returning visitor on a fresh load: no flash of the hero before React starts */
+html[data-entered] .hero {
+  opacity: 0;
+  transition: none;
+}
+
+.home__gallery {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.gallery:focus,
+.gallery:focus-visible {
+  outline: none;
+}
+
+/* ───────── Film reel ───────── */
+.reel{position:absolute; left:-16%; width:132%; top:50%; display:flex; flex-direction:column; gap:28px; transform:translateY(-50%) rotate(-6deg); transition:transform 1.4s var(--ease-out)}
+.reel {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.hero.is-in .reel {
+  transform: translateY(calc(-50% + var(--shift))) rotate(0deg) scale(1.18);
+}
+
+/* Side padding is half the gap, and the sprocket pitch divides one frame
+   exactly, so the loop (two lists of frames) has no seam. */
+.strip {
+  display: flex;
+  gap: var(--gap);
+  padding: 26px calc(var(--gap) / 2);
+  width: max-content;
+  background:
+    repeating-linear-gradient(90deg, rgba(242, 238, 230, 0.5) 0 12px, transparent 12px var(--pitch)) left 9px top 8px / 100% 9px no-repeat,
+    repeating-linear-gradient(90deg, rgba(242, 238, 230, 0.5) 0 12px, transparent 12px var(--pitch)) left 9px bottom 8px / 100% 9px no-repeat,
+    var(--strip);
+  animation: slide 52s linear infinite;
+  will-change: transform;
+}
+.strip.rev {
+  animation-direction: reverse;
+  animation-duration: 64s;
+}
+.strip--b {
+  transition: opacity 0.9s var(--ease);
+}
+.hero.is-in .strip--b {
+  opacity: 0;
+}
+.reel:hover .strip,
+.reel:has(:focus-visible) .strip,
+.hero.is-in .strip,
+.hero[data-paused] .strip {
+  animation-play-state: paused;
+}
+@keyframes slide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(var(--loop, -50%));
+  }
+}
+/* four lists on very wide screens: the same distance is a quarter of the strip */
+.strip--x4 {
+  --loop: -25%;
+}
+
+/* ───────── Frames ───────── */
+.frame {
+  position: relative;
+  flex: none;
+  width: var(--fw);
+  height: var(--fh);
+  overflow: hidden;
+  display: block;
+  cursor: pointer;
+  color: #f5f4ef;
+}
+.frame:focus-visible {
+  outline-offset: 3px;
+}
+.frame__img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transition: transform 1.4s var(--ease-out);
+}
+.frame:hover .frame__img,
+.frame:focus-visible .frame__img {
+  transform: scale(1.07);
+}
+/* no fade-in here: the first frames are the first thing a visitor sees */
+.frame .media img {
+  opacity: 1;
+  transition: none;
+}
+.frame .media {
+  background-image:
+    radial-gradient(120% 90% at 30% 25%, rgba(255, 255, 255, 0.12), transparent 60%),
+    radial-gradient(140% 120% at 70% 110%, rgba(0, 0, 0, 0.32), transparent 60%);
+}
+.frame__no {
+  position: absolute;
+  left: 10px;
+  bottom: 9px;
+  font-size: 9px;
+  color: rgba(245, 244, 239, 0.78);
+  text-shadow: 0 0 10px rgba(0, 0, 0, 0.45);
+}
+.frame__cue {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: var(--track);
+  text-shadow: 0 0 18px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transition: opacity 0.4s var(--ease);
+}
+.frame:hover .frame__cue,
+.frame:focus-visible .frame__cue {
+  opacity: 1;
+}
+.hero.is-in .frame__cue {
+  opacity: 0;
+}
+
+/* ───────── Big name ───────── */
+.hero__name {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+  mix-blend-mode: difference;
+  color: #f2eee6;
+  margin: 0;
+  font-weight: 400;
+  transition:
+    opacity 0.9s var(--ease),
+    transform 1.2s var(--ease-out);
+}
+.hero.is-in .hero__name {
+  opacity: 0;
+  transform: translateY(-24px);
+}
+.hero__line {
+  display: block;
+  overflow: hidden;
+  /* room for the italic overhang and descenders inside the clipping box */
+  padding: 0.1em 0.14em;
+  margin: -0.1em 0;
+}
+.hero__line > span {
+  display: block;
+  animation: rise 1.4s var(--ease-out) both;
+}
+.hero__line--first {
+  font-style: italic;
+  font-size: clamp(72px, 13vw, 200px);
+  line-height: 0.9;
+  letter-spacing: -0.015em;
+}
+.hero__line--last {
+  font-size: clamp(54px, 9.5vw, 150px);
+  line-height: 0.95;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.hero__line--last > span {
+  padding-left: 0.1em;
+  animation-delay: 0.16s;
+}
+@keyframes rise {
+  from {
+    transform: translateY(60%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* ───────── Bottom bar ───────── */
+.hero__bar {
+  position: absolute;
+  z-index: 160;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--edge) calc(var(--edge) - 2px);
+  pointer-events: none;
+}
+.hero__bar > * {
+  pointer-events: auto;
+}
+.hero__rec {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  color: var(--muted);
+}
+.hero__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rec);
+  animation: blink 1.1s steps(2, start) infinite;
+}
+.hero__clock {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  /* its text changes 24 times a second: keep that away from the page layout */
+  display: inline-block;
+  min-width: 9.6em;
+  contain: layout paint style;
+}
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}
+.hero__enter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8em;
+  margin-left: auto;
+}
+.hero__arrow {
+  flex: none;
+  transition: transform 0.6s var(--ease-out);
+}
+.hero__arrow.is-up {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 640px) {
+  .hero {
+    --fw: 200px;
+    --fh: 132px;
+    --holes: 7;
+  }
+  .hero__rec {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip,
+  .hero__dot {
+    animation: none;
+  }
+}

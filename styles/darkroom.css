@@ -1,0 +1,259 @@
+/* ───────────────────────── Info: Darkroom ─────────────────────────
+   Prints float in the dark; a spotlight (--mx / --my, written by Darkroom.tsx)
+   follows the pointer and reveals them. The light is a sheet twice the size of
+   the panel with the hole in its middle, moved by transform only, so following
+   the pointer never repaints or re-lays-out the page. Layers, bottom to top:
+   cards → light → text → hint → close → ring. */
+
+.darkroom {
+  height: 100vh;
+  height: 100svh;
+  min-height: 640px;
+  padding: 8px;
+  background: var(--modal-frame);
+  color: var(--modal-ink);
+  animation: page-in 0.5s var(--ease) both;
+}
+
+.darkroom__panel {
+  --r: 270px;
+  position: relative;
+  height: 100%;
+  background: var(--modal-bg);
+  border-top: 1px solid rgba(242, 238, 230, 0.42);
+  overflow: hidden;
+  animation: darkroom-settle 0.7s var(--ease-out) both;
+}
+@keyframes darkroom-settle {
+  from {
+    transform: scale(0.985);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* ───────── Close ───────── */
+.darkroom__top {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  right: 0;
+  padding: calc(var(--edge) + 2px) var(--edge) 0;
+}
+.darkroom__top .link {
+  display: inline-block;
+}
+
+/* ───────── Behind-the-scenes cards ───────── */
+.darkroom__cards {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.bts {
+  position: absolute;
+  transform: rotate(var(--rot));
+}
+.bts__inner {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.55);
+  animation: float 9s ease-in-out var(--delay) infinite alternate;
+}
+.bts__inner .media {
+  background-image:
+    radial-gradient(120% 90% at 30% 25%, rgba(255, 255, 255, 0.12), transparent 60%),
+    radial-gradient(140% 120% at 70% 110%, rgba(0, 0, 0, 0.32), transparent 60%);
+}
+@keyframes float {
+  from {
+    transform: translateY(-12px);
+  }
+  to {
+    transform: translateY(12px);
+  }
+}
+.bts__label {
+  position: absolute;
+  left: 0;
+  bottom: -20px;
+  white-space: nowrap;
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ───────── Spotlight ───────── */
+.darkroom__light {
+  /* until the script runs (and with reduced motion) the hole sits in the middle of the panel */
+  --mx: 25%;
+  --my: 25%;
+  position: absolute;
+  left: -100%;
+  top: -100%;
+  width: 200%;
+  height: 200%;
+  z-index: 2;
+  pointer-events: none;
+  transform: translate3d(var(--mx), var(--my), 0);
+  will-change: transform;
+  background: radial-gradient(
+    circle var(--r) at 50% 50%,
+    rgba(18, 18, 17, 0) 0%,
+    rgba(18, 18, 17, 0.4) 45%,
+    rgba(11, 11, 11, 0.93) 100%
+  );
+}
+.darkroom__ring {
+  position: absolute;
+  z-index: 6;
+  left: -8px;
+  top: -8px;
+  width: 16px;
+  height: 16px;
+  border: 1px solid rgba(242, 238, 230, 0.7);
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate3d(var(--mx, 0), var(--my, 0), 0);
+  will-change: transform;
+  opacity: 0;
+  transition: opacity 0.4s var(--ease);
+}
+/* the ring replaces the arrow once a mouse has moved over the panel */
+@media (hover: hover) and (pointer: fine) {
+  .darkroom__panel.has-pointer {
+    cursor: none;
+  }
+  .darkroom__panel.has-pointer a {
+    cursor: none;
+  }
+  .darkroom__panel.has-pointer .darkroom__ring {
+    opacity: 1;
+  }
+}
+
+/* ───────── Centre text ───────── */
+.darkroom__text {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 var(--edge) 8vh;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  animation: darkroom-rise 0.9s var(--ease-out) both;
+}
+.darkroom__text a {
+  pointer-events: auto;
+}
+@keyframes darkroom-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.darkroom__mark {
+  flex: none;
+  width: auto;
+  height: clamp(90px, 8vw, 120px);
+  margin-bottom: 28px;
+  filter: drop-shadow(0 2px 24px rgba(0, 0, 0, 0.65));
+}
+.darkroom__name {
+  font-size: clamp(16px, 1.55vw, 24px);
+  line-height: 1.12;
+  letter-spacing: 0.55em;
+  padding-left: 0.55em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+.darkroom__role {
+  margin-top: 14px;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(17px, 1.4vw, 21px);
+  color: var(--muted);
+}
+.darkroom__intro {
+  margin-top: 44px;
+  max-width: 30ch;
+  font-weight: 400;
+  font-size: clamp(19px, 1.7vw, 26px);
+  line-height: 1.45;
+}
+.darkroom__contact {
+  margin-top: 52px;
+  display: grid;
+  gap: 12px;
+}
+.darkroom__contact > div {
+  display: flex;
+  justify-content: center;
+  gap: 0.8em;
+}
+.darkroom__contact dt {
+  color: var(--muted);
+}
+.darkroom__contact a {
+  padding-bottom: 3px;
+  border-bottom: 1px solid rgba(242, 238, 230, 0.22);
+  transition: border-color 0.4s var(--ease);
+}
+.darkroom__contact a:hover,
+.darkroom__contact a:focus-visible {
+  border-bottom-color: var(--ink);
+}
+
+.darkroom__hint {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--edge) - 2px);
+  text-align: center;
+  padding-left: var(--track);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .bts {
+    transform: rotate(var(--rot)) scale(0.62);
+    transform-origin: 0 0;
+  }
+  .darkroom__contact > div {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .darkroom__intro {
+    margin-top: 36px;
+  }
+  .darkroom__contact {
+    margin-top: 40px;
+    gap: 16px;
+  }
+}
+
+/* no float, no wander: the light rests in the middle, a little wider */
+@media (prefers-reduced-motion: reduce) {
+  .darkroom__panel {
+    --r: 420px;
+  }
+  .bts__inner {
+    animation: none;
+  }
+}
