@@ -1,8 +1,9 @@
 # Jainam Bhavsar — Portfolio
 
-A minimal, horizontal-gallery portfolio for photography and film.
-React + TypeScript + Vite. No backend: every project is listed in one file and
-its media sits in the `public` folder.
+A minimal, dark portfolio for photography and film: a contact-sheet hero, a
+horizontal gallery, two "exhibition" pages and an Info page.
+Next.js (App Router) + React + TypeScript. No backend: every project is listed
+in one file and its media sits in the `public` folder.
 
 ---
 
@@ -12,12 +13,16 @@ Needs Node.js 20.19 or newer.
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
-npm run build      # production build in dist/
-npm run preview    # serve the production build
+npm run dev        # http://localhost:3000
+npm run build      # production build
+npm run start      # serve the production build
+npm run lint       # ESLint
 ```
 
-`dist/` is a static site — drop it on Vercel, Netlify, Cloudflare Pages or any host.
+Deploy on Vercel (or any host that runs Next.js). Photos and thumbnails are
+resized and compressed by `next/image` when they are first requested, so the
+host needs to run the Next.js server rather than serve plain static files.
+Set `NEXT_PUBLIC_SITE_URL` to the live address so share links resolve.
 
 ---
 
@@ -25,23 +30,28 @@ npm run preview    # serve the production build
 
 ```
 public/media/projects/<project-id>/   ← photos & videos for each project
-src/data/projects.ts                  ← ALL project details (edit this)
-src/pages/InfoPage.tsx                ← Info page: bio, email, phone, Instagram
-src/components/Exhibition.tsx         ← Videos / Photography exhibition pages
-src/services/projectService.ts        ← data-access layer (swap for a database later)
-src/types/project.ts                  ← the Project shape
+public/media/info/                    ← pictures for the Info page cards
+data/projects.ts                      ← ALL project details (edit this)
+data/info.ts                          ← Info page: bio, contact, behind-the-scenes cards
+app/                                  ← routes: / , /videos , /photography , /info
+app/globals.css                       ← colours and shared styles (dark only)
+components/ContactSheetHero.tsx       ← home hero + hand-off to the gallery
+components/Exhibition.tsx             ← Videos / Photography exhibition pages
+components/Darkroom.tsx               ← Info page
+lib/projectService.ts                 ← data-access layer (swap for a database later)
+types/project.ts                      ← the Project shape
 ```
 
 ---
 
 ## Videos and Photography exhibitions
 
-**VIDEOS** (`/#videos`) and **PHOTOGRAPHY** (`/#photography`) open full-page "exhibitions":
+**VIDEOS** (`/videos`) and **PHOTOGRAPHY** (`/photography`) open full-page "exhibitions":
 one work per full-screen wall, scrolled with the mouse, swipe, or the keyboard
 (↓ / PageDown / Space / J for the next wall, ↑ / PageUp / Shift+Space / K for the previous one,
 Home / End for the first and last). Click a work to open it in the usual project viewer.
 
-Both pages read the same `src/data/projects.ts` as the home page, so there's nothing
+Both pages read the same `data/projects.ts` as the home page, so there's nothing
 extra to maintain:
 
 - **Videos:** one wall per `type: "video"` project, in `order`.
@@ -79,7 +89,7 @@ description: "A short series of quiet portraits.", // the room wall's note
      image-02.jpg
      image-03.jpg
    ```
-2. In `src/data/projects.ts`, list them in the order they should appear:
+2. In `data/projects.ts`, list them in the order they should appear:
    ```ts
    thumbnail: "/media/projects/project-02/thumbnail.webp",
    images: [
@@ -103,7 +113,7 @@ fills the card. If you use the same file name as before, you don't need to edit 
      thumbnail.jpg     ← a still frame, ~1200 × 800
      video.mp4
    ```
-2. In `src/data/projects.ts`:
+2. In `data/projects.ts`:
    ```ts
    type: "video",
    thumbnail: "/media/projects/project-01/thumbnail.jpg",
@@ -121,7 +131,7 @@ and paste its full `https://…` URL into `video` — that already works.
 ## Add a new project
 
 1. Create a folder: `public/media/projects/project-09/` and add the media.
-2. Add one entry to the `projects` array in `src/data/projects.ts`:
+2. Add one entry to the `projects` array in `data/projects.ts`:
    ```ts
    {
      id: "project-09",
@@ -139,7 +149,7 @@ and paste its full `https://…` URL into `video` — that already works.
    ```
 That's all. You don't need to change any component.
 
-## Other edits (all in `src/data/projects.ts`)
+## Other edits (all in `data/projects.ts`)
 
 | Want to…              | Do this                                      |
 | --------------------- | -------------------------------------------- |
@@ -157,11 +167,19 @@ placeholder, and a video with no file shows "VIDEO COMING SOON".
 
 ## Interactions
 
+- **Home hero:** two film strips of the projects drift behind the name. Hover a
+  frame to pause and see its title; click it to open the project. **Enter the
+  gallery** (or scroll down, swipe up, ↓ / PageDown / Space, or drag the strips
+  sideways) straightens the strip and hands over to the gallery. **Back** (or ↑,
+  or scrolling up on the first card) returns. The choice is remembered for the
+  visit; the name on the exhibition pages always returns to the hero.
 - **Gallery:** mouse wheel, trackpad, click-and-drag, touch swipe, ← → keys. The
   card in the centre grows. Hovering a card zooms it slightly and shows its
   category underneath. Click a card to open it.
-- **Videos / Photography** (top left): open that exhibition (the current one is underlined). The name goes back home.
-- **INFO** opens the Info page (`/#info`); put the portrait at `public/media/info/portrait.jpg`. **●** switches between light and dark (the choice is remembered).
+- **Videos / Photography** (top left): open that exhibition (the current one is underlined). The name goes back home. **INDEX** lists every work on the page.
+- **INFO** opens the Info page (`/info`). Move the mouse or a finger to light the
+  behind-the-scenes cards; left alone, the light wanders. Edit the text, contact
+  rows and cards in `data/info.ts`; card pictures go in `public/media/info/`.
 - **Project view:** PLAY / Space to play or pause, controls appear when you move the
   mouse. Photos: PREV / NEXT, ← →, or swipe. Close with CLOSE, Esc, or a click on the frame.
 
@@ -182,7 +200,7 @@ interface ProjectService {
 
 To move to Supabase (or similar):
 
-1. Create a `projects` table with the same fields as `src/types/project.ts`.
+1. Create a `projects` table with the same fields as `types/project.ts`.
 2. Write `supabaseProjectService` implementing the interface above.
 3. Change the single line `export const projectService = localProjectService;`.
 4. Store media in Supabase Storage / Cloudinary. `resolveMediaUrl()` already
