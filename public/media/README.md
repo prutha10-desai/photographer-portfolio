@@ -1,6 +1,6 @@
 # Media
 
-One folder per project, named after the project's `id` in `src/data/projects.ts`:
+One folder per project, named after the project's `id` in `data/projects.ts`:
 
     projects/project-01/thumbnail.jpg   ← gallery preview (3:2, ~1200×800, WebP/JPG/PNG)
     projects/project-01/video.mp4       ← video projects (H.264 MP4)
