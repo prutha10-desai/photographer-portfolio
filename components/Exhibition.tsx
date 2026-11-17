@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Project, ProjectImage, ProjectType } from "@/types/project";
 import { projectImages } from "@/lib/projectImages";
+import { exhibitions } from "@/data/exhibitions";
 import { MediaImage } from "./Media";
+import { FocusEntrance } from "./exhibition/FocusEntrance";
+import { BackToTop } from "./exhibition/BackToTop";
 import Link from "next/link";
 
 /**
@@ -216,7 +219,20 @@ export function Exhibition({ type, projects, enabled, onOpen, jump }: Props) {
 
   const renderWall = (wall: Wall): ReactNode => {
     switch (wall.kind) {
-      case "entrance":
+      case "entrance": {
+        if (type === "photography") {
+          const text = entranceText(type, projects, works);
+          const first = walls.find((w) => w.kind === "photo");
+          return (
+            <FocusEntrance
+              eyebrow={text.eyebrow}
+              title={text.title}
+              subtitle={text.line}
+              onEnter={works > 0 ? () => goTo(1) : undefined}
+              image={exhibitions.photography.entranceImage ?? (first?.kind === "photo" ? first.image.src : undefined)}
+            />
+          );
+        }
         return (
           <Entrance
             type={type}
@@ -225,6 +241,7 @@ export function Exhibition({ type, projects, enabled, onOpen, jump }: Props) {
             onEnter={() => goTo(1)}
           />
         );
+      }
       case "room":
         return <Room wall={wall} />;
       case "video":
@@ -290,6 +307,7 @@ export function Exhibition({ type, projects, enabled, onOpen, jump }: Props) {
           </span>
         </span>
       </div>
+      <BackToTop scroller={scroller} hidden={!enabled} />
       <p className="sr-only" aria-live="polite">
         {current?.place}
       </p>
@@ -299,24 +317,33 @@ export function Exhibition({ type, projects, enabled, onOpen, jump }: Props) {
 
 /* ───────────────────────── Walls ───────────────────────── */
 
-function Entrance({ type, projects, works, onEnter }: { type: ProjectType; projects: Project[]; works: number; onEnter: () => void }) {
+/** The entrance wall's words, worked out from the exhibition's data. */
+function entranceText(type: ProjectType, projects: Project[], works: number) {
   const isVideo = type === "video";
   const years = yearSpan(projects);
   const eyebrow = [isVideo ? "Selected films" : "Selected photographs", years].filter(Boolean).join(" · ");
-  const line = isVideo
-    ? `${pad(works)} ${works === 1 ? "film" : "films"}, one per wall.`
-    : `${pad(works)} ${works === 1 ? "photograph" : "photographs"} in ${projects.length} ${projects.length === 1 ? "series" : "series"}.`;
+  const line =
+    works === 0
+      ? "New work is on its way."
+      : isVideo
+        ? `${pad(works)} ${works === 1 ? "film" : "films"}, one per wall.`
+        : `${pad(works)} ${works === 1 ? "photograph" : "photographs"} in ${projects.length} ${projects.length === 1 ? "series" : "series"}.`;
+  return { eyebrow, title: isVideo ? "Videos" : "Photography", line };
+}
+
+function Entrance({ type, projects, works, onEnter }: { type: ProjectType; projects: Project[]; works: number; onEnter: () => void }) {
+  const { eyebrow, title, line } = entranceText(type, projects, works);
 
   return (
     <div className="entrance">
       <p className="smallcaps entrance__eyebrow">{eyebrow}</p>
-      <h1 className="display entrance__title">{isVideo ? "Videos" : "Photography"}</h1>
+      <h1 className="display entrance__title">{title}</h1>
       {works === 0 ? (
         <p className="entrance__line">New work is on its way.</p>
       ) : (
         <>
           <p className="entrance__line">{line}</p>
-          <button type="button" className="link entrance__enter" onClick={onEnter}>
+          <button type="button" className="link entrance__enter" onClick={onEnter} data-entrance-enter="">
             Enter
             <span className="entrance__stem" aria-hidden="true" />
           </button>

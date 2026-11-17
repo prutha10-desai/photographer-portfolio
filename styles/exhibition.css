@@ -552,3 +552,228 @@
     opacity: 1;
   }
 }
+
+/* ───────────────────────── Focus Pull entrance (Photography) ─────────────────────────
+   The pointer's x position racks focus between the title and the photo behind it.
+   FocusEntrance writes --f (0–1), --tblur, --bgblur and --bgmix on .fe per frame. */
+
+.fe {
+  --bracket: rgba(242, 238, 230, 0.45);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--edge) + 72px) var(--edge) calc(var(--edge) + 48px);
+  text-align: center;
+}
+.fe.is-focused {
+  --bracket: #8fd694;
+}
+
+/* background: a sharp copy under a copy blurred once, crossfaded by --bgmix */
+.fe__bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fe__photo {
+  position: absolute;
+  inset: -6%;
+}
+.fe__photo img {
+  object-fit: cover;
+}
+.fe__photo--sharp {
+  filter: brightness(0.55);
+}
+.fe__photo--soft {
+  filter: brightness(0.55) blur(18px);
+}
+.fe__soft {
+  position: absolute;
+  inset: 0;
+  opacity: var(--bgmix);
+  transition: opacity 0.5s var(--ease-out);
+  will-change: opacity;
+}
+.fe__disc {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, var(--c) 0, var(--c) 55%, transparent 100%);
+  animation: bob 12s ease-in-out infinite alternate;
+}
+@keyframes bob {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(18px, -14px);
+  }
+}
+.fe__vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(11, 11, 11, 0.25) 0%, rgba(11, 11, 11, 0.85) 100%);
+}
+
+/* focus brackets around the title */
+.fe__brackets {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  width: min(70vw, 980px);
+  height: 230px;
+  transform: translate(-50%, -64%);
+  color: var(--bracket);
+  transition: color 0.5s var(--ease);
+  pointer-events: none;
+}
+.fe__brackets span {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border: 0 solid currentColor;
+}
+.fe__brackets span:nth-child(1) {
+  left: 0;
+  top: 0;
+  border-top-width: 1px;
+  border-left-width: 1px;
+}
+.fe__brackets span:nth-child(2) {
+  right: 0;
+  top: 0;
+  border-top-width: 1px;
+  border-right-width: 1px;
+}
+.fe__brackets span:nth-child(3) {
+  left: 0;
+  bottom: 0;
+  border-bottom-width: 1px;
+  border-left-width: 1px;
+}
+.fe__brackets span:nth-child(4) {
+  right: 0;
+  bottom: 0;
+  border-bottom-width: 1px;
+  border-right-width: 1px;
+}
+
+/* the words */
+.fe__text {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.fe__eyebrow {
+  color: var(--muted);
+  margin-bottom: 28px;
+}
+.fe__title {
+  font-size: clamp(64px, 9.5vw, 150px);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 0.86;
+  letter-spacing: -0.015em;
+  /* italic overhang and the descender of the "y" */
+  padding: 0 0.08em 0.12em;
+  filter: blur(var(--tblur));
+  transition: filter 0.5s var(--ease-out);
+}
+.fe__line {
+  margin-top: 40px;
+}
+.fe__enter {
+  margin-top: 44px;
+}
+.fe__rise {
+  animation: fe-rise 1.4s var(--ease-out) both;
+  animation-delay: calc(var(--i) * 0.15s);
+}
+@keyframes fe-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+
+/* focus scale, bottom centre, above the Entrance / 00 / 05 row */
+.fe__scale {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 64px;
+  width: min(560px, 80vw);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.fe__labels {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  color: var(--muted);
+}
+.fe__ruler {
+  position: relative;
+  height: 26px;
+  background: repeating-linear-gradient(90deg, rgba(242, 238, 230, 0.45) 0 1px, transparent 1px 12px) left bottom / 100% 7px
+    no-repeat;
+}
+/* full-width track moved by transform, so the index never triggers layout */
+.fe__track {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(var(--f) * 100%));
+}
+.fe__index {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 26px;
+  background: var(--rec);
+}
+.fe__caption {
+  margin-top: 10px;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fe__rise,
+  .fe__disc {
+    animation: none;
+  }
+  .fe__title {
+    filter: none;
+    transition: none;
+  }
+  .fe__soft {
+    opacity: 1;
+    transition: none;
+  }
+}
+
+/* ───────────────────────── Back to top (both exhibitions) ───────────────────────── */
+.totop {
+  position: fixed;
+  z-index: 170;
+  right: var(--edge);
+  bottom: calc(var(--edge) + 30px);
+}
+.totop{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  color:var(--ink);background:rgba(11,11,11,.55);border:1px solid rgba(242,238,230,.35);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  opacity:0;transform:translateY(14px);pointer-events:none;
+  transition:opacity .5s var(--ease),transform .6s var(--ease-out),background-color .35s var(--ease),color .35s var(--ease),border-color .35s var(--ease)}
+.totop.is-visible{opacity:1;transform:none;pointer-events:auto}
+.totop:hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.totop svg{display:block;transition:transform .45s var(--ease-out)}
+.totop:hover svg{transform:translateY(-3px)}
+.totop:focus-visible{outline:1px solid var(--ink);outline-offset:4px}
+@media (max-width:640px){.totop{width:44px;height:44px;bottom:calc(var(--edge) + 26px)}}
