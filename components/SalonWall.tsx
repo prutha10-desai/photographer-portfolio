@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useImperativeHandle, useMemo, useRef, useState, type CSSProperties, type Ref } from "react";
 import type { Project } from "@/types/project";
+import type { Via } from "./HomeStage";
 import { hangSalon, type SalonSlot } from "@/data/salon";
 import { resolveMediaUrl } from "@/lib/media";
 import { MediaImage } from "./Media";
@@ -13,24 +14,41 @@ import { MediaImage } from "./Media";
  * transform is a calc() in salon.css, so nothing re-renders as the mouse moves.
  *
  * Under 760px or on touch screens the wall becomes a vertical column instead.
+ *
+ * The entrance from the hero is played by HomeStage, on the elements parts() hands out.
  */
+export interface SalonParts {
+  /** The scene element (a direct child of the stage). */
+  root: HTMLElement;
+  scroller: HTMLElement;
+  /** The frame container; it carries the perspective for the frames' rise. */
+  wall: HTMLElement;
+  /** The wall background and its shading, which fade in behind the frames. */
+  layers: HTMLElement[];
+  bar: HTMLElement | null;
+  slots: HTMLElement[];
+}
+
 export interface SalonHandle {
-  focus: () => void;
+  parts: () => SalonParts | null;
+  focusFirst: () => void;
 }
 
 interface Props {
   projects: Project[];
-  /** The wall is on screen (frames hang in). */
-  shown: boolean;
-  /** Input is live (false while hidden or while a project is open). */
+  /** Another scene is showing. */
+  hidden: boolean;
+  /** Input is live (false while hidden, mid-move, or while a project is open). */
   enabled: boolean;
+  /** A move between the scenes is playing: frames sit still at their slots. */
+  busy: boolean;
   onOpen: (project: Project) => void;
-  /** ↑, or a scroll up while at the top: back to the hero. */
-  onLeave?: () => void;
+  /** "Back", ↑ / PageUp, or a scroll up / swipe down while at the top: back to the hero. */
+  onBack?: (via?: Via) => void;
   ref?: Ref<SalonHandle>;
 }
 
-const COLUMN = "(max-width: 759px), (pointer: coarse)";
+export const COLUMN = "(max-width: 759px), (pointer: coarse)";
 const STILL = "(prefers-reduced-motion: reduce)";
 /** The wall's design size; other screens scale the frames by --k. */
 const DESIGN_W = 1440;
@@ -39,12 +57,42 @@ const IDLE_MS = 2500;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export function SalonWall({ projects, shown, enabled, onOpen, onLeave, ref }: Props) {
+export function SalonWall({ projects, hidden, enabled, busy, onOpen, onBack, ref }: Props) {
   const { works, height } = useMemo(() => hangSalon(projects), [projects]);
+  const shown = !hidden;
   const sectionRef = useRef<HTMLElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const wallRef = useRef<HTMLDivElement | null>(null);
+  const barRef = useRef<HTMLElement | null>(null);
 
-  useImperativeHandle(ref, () => ({ focus: () => sectionRef.current?.focus({ preventScroll: true }) }), []);
+  useImperativeHandle(
+    ref,
+    () => ({
+      parts: () => {
+        const root = sectionRef.current;
+        const scroller = scrollRef.current;
+        const wall = wallRef.current;
+        if (!root || !scroller || !wall) return null;
+        return {
+          root,
+          scroller,
+          wall,
+          layers: Array.from(root.querySelectorAll<HTMLElement>(".salon__bg, .salon__fade")),
+          bar: barRef.current,
+          slots: Array.from(wall.querySelectorAll<HTMLElement>(".salon-slot")),
+        };
+      },
+      focusFirst: () => wallRef.current?.querySelector<HTMLElement>(".fr")?.focus({ preventScroll: true }),
+    }),
+    [],
+  );
+
+  // mid-move the frames sit at their neutral place, so the rise lands exactly in the slot
+  useEffect(() => {
+    if (!busy) return;
+    sectionRef.current?.style.setProperty("--nx", "0");
+    sectionRef.current?.style.setProperty("--ny", "0");
+  }, [busy]);
 
   // frame scale for screens other than the design size
   useEffect(() => {
@@ -164,40 +212,62 @@ export function SalonWall({ projects, shown, enabled, onOpen, onLeave, ref }: Pr
     };
   }, [shown, works]);
 
-  // ↑ at the top of the wall goes back to the hero
+  // ↑ / PageUp, a scroll up or a swipe down at the top of the wall goes back to the hero
   useEffect(() => {
-    if (!enabled || !onLeave) return;
+    if (!enabled || !onBack) return;
     const atTop = () => (scrollRef.current?.scrollTop ?? 0) <= 0;
+    let touch: { x: number; y: number } | null = null;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "ArrowUp" || e.metaKey || e.ctrlKey || e.altKey || !atTop()) return;
+      if (e.key !== "ArrowUp" && e.key !== "PageUp") return;
+      if (e.metaKey || e.ctrlKey || e.altKey || !atTop()) return;
       e.preventDefault();
-      onLeave();
+      onBack();
     };
     const onWheel = (e: WheelEvent) => {
-      if (e.deltaY < -4 && Math.abs(e.deltaY) >= Math.abs(e.deltaX) && atTop()) onLeave();
+      if (e.deltaY < -4 && Math.abs(e.deltaY) >= Math.abs(e.deltaX) && atTop()) onBack("wheel");
+    };
+    const onTouchStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      // only a swipe that starts at the top counts, not one that scrolls up to it
+      touch = t && atTop() ? { x: t.clientX, y: t.clientY } : null;
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      const from = touch;
+      const t = e.changedTouches[0];
+      touch = null;
+      if (!from || !t || !atTop()) return;
+      const dy = t.clientY - from.y;
+      if (dy > 40 && dy > Math.abs(t.clientX - from.x)) onBack();
     };
     const section = sectionRef.current;
     window.addEventListener("keydown", onKey);
     section?.addEventListener("wheel", onWheel, { passive: true });
+    section?.addEventListener("touchstart", onTouchStart, { passive: true });
+    section?.addEventListener("touchend", onTouchEnd, { passive: true });
     return () => {
       window.removeEventListener("keydown", onKey);
       section?.removeEventListener("wheel", onWheel);
+      section?.removeEventListener("touchstart", onTouchStart);
+      section?.removeEventListener("touchend", onTouchEnd);
     };
-  }, [enabled, onLeave]);
+  }, [enabled, onBack]);
 
   const style = { "--H": height } as CSSProperties;
 
   return (
     <section
       ref={sectionRef}
-      className={`salon ${shown ? "is-shown" : ""}`}
+      className="salon scene"
       style={style}
+      data-hidden={hidden}
+      inert={hidden}
       tabIndex={-1}
       aria-label="Selected works"
-      aria-hidden={shown ? undefined : true}
     >
+      {/* the wall itself, apart from the frames so it can fade up behind them */}
+      <div className="salon__bg" aria-hidden="true" />
       <div className={`salon__scroll ${height > 1 ? "is-tall" : ""}`} ref={scrollRef}>
-        <div className="salon__wall">
+        <div className="salon__wall" ref={wallRef}>
           {works.map(({ project, slot }, i) => (
             <SalonFrame
               key={project.id}
@@ -211,17 +281,31 @@ export function SalonWall({ projects, shown, enabled, onOpen, onLeave, ref }: Pr
         </div>
       </div>
 
-      <footer className="salon__bar">
+      {/* soft shading under the nav (column only) and behind the bottom bar */}
+      <div className="salon__fade salon__fade--top" aria-hidden="true" />
+      <div className="salon__fade salon__fade--bottom" aria-hidden="true" />
+
+      <footer className="salon__bar" ref={barRef}>
         <div className="salon__title">
           <h1 className="salon__h">Selected Works</h1>
           <span className="xs salon__count">
             {pad(works.length)} {works.length === 1 ? "work" : "works"} on the wall
           </span>
         </div>
-        <p className="xs salon__hint">
-          <span className="salon__hint--fine">Move to look around · Click a frame to open</span>
-          <span className="salon__hint--touch">Tap a frame to open</span>
-        </p>
+        <div className="salon__end">
+          <p className="xs salon__hint">
+            <span className="salon__hint--fine">Move to look around · Click a frame to open</span>
+            <span className="salon__hint--touch">Tap a frame to open</span>
+          </p>
+          {onBack && (
+            <button type="button" className="link xs salon__back" onClick={() => onBack()}>
+              Back
+              <svg className="hero__arrow is-up" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+                <path d="M6 1v10M1.5 6.5 6 11l4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.1" />
+              </svg>
+            </button>
+          )}
+        </div>
       </footer>
     </section>
   );
@@ -262,9 +346,10 @@ const SalonFrame = memo(function SalonFrame({ project, slot, index, focusable, o
   } as CSSProperties;
 
   return (
-    <div className="salon-slot" style={style}>
+    // data-order: the entrance lands the bottom row first, rippling left → right
+    <div className="salon-slot" style={style} data-order={slot.top + slot.left * 0.08}>
       <div className="salon-slot__depth">
-        <div className="salon-slot__hang">
+        <div className="salon-slot__in">
           <button
             type="button"
             className="fr"
@@ -276,6 +361,7 @@ const SalonFrame = memo(function SalonFrame({ project, slot, index, focusable, o
             onFocus={play}
             onBlur={stop}
           >
+            <span className="light" aria-hidden="true" />
             <span className="fr__img">
               <MediaImage
                 src={project.thumbnail}

@@ -1,33 +1,42 @@
 "use client";
 
 import {
-  useCallback,
   useEffect,
+  useImperativeHandle,
   useRef,
   useState,
   useSyncExternalStore,
   type PointerEvent as ReactPointerEvent,
+  type Ref,
   type TouchEvent as ReactTouchEvent,
   type WheelEvent as ReactWheelEvent,
 } from "react";
 import type { Project } from "@/types/project";
-import { readEntered, writeEntered } from "@/lib/session";
-import { SalonWall, type SalonHandle } from "./SalonWall";
+import type { Via } from "./HomeStage";
 import { MediaImage } from "./Media";
-import { ProjectModal } from "./ProjectModal";
 
 /**
- * Home. A contact-sheet hero (two slanted film strips behind the big name)
- * that straightens and hands over to the Salon Wall gallery on "Enter".
- *
- *   hero ──enter──▶ entering ──1.2s──▶ gallery ──back──▶ leaving ──▶ hero
+ * Home, first scene: a contact sheet (two slanted film strips behind the big
+ * name). Scroll, swipe, a key or "Enter the gallery" asks HomeStage to move on
+ * to the Salon Wall; HomeStage plays the move itself.
  */
-type Phase = "hero" | "entering" | "gallery" | "leaving";
+export interface HeroHandle {
+  /** The scene element (a direct child of the stage). */
+  root: () => HTMLElement | null;
+  /** The pieces that drop back in, top first: strip A, strip B, the two name lines, the bottom bar. */
+  pieces: () => HTMLElement[];
+  focusEnter: () => void;
+}
 
-/** Time for the strip to straighten before the gallery takes over. */
-const HANDOFF_MS = 1200;
-/** Time for the hero to fade back in before the strip tilts again. */
-const RETURN_MS = 700;
+interface Props {
+  projects: Project[];
+  /** Another scene is showing. */
+  hidden: boolean;
+  /** Input is live (false while hidden, mid-move, or under a project). */
+  active: boolean;
+  onEnter: (via?: Via) => void;
+  ref?: Ref<HeroHandle>;
+}
 /**
  * The frame list is repeated so the loop never shows its end: twice is enough
  * for most screens, very wide ones need four. Either way one loop = two lists.
@@ -47,60 +56,40 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const timecode = (frames: number) =>
   `00:${pad(Math.floor(frames / (FPS * 60)) % 60)}:${pad(Math.floor(frames / FPS) % 60)}:${pad(frames % FPS)}`;
 
-const noSubscription = () => () => {};
-
-export function ContactSheetHero({ projects }: { projects: Project[] }) {
-  // a visitor who already entered during this session goes straight to the gallery
-  const remembered = useSyncExternalStore(noSubscription, readEntered, () => false);
-  const [moved, setMoved] = useState<Phase | null>(null);
-  const phase: Phase = moved ?? (remembered ? "gallery" : "hero");
-
+export function ContactSheetHero({ projects, hidden, active, onEnter, ref }: Props) {
   const copies = useSyncExternalStore(watchWide, isWide, () => false) ? 4 : 2;
 
   const [hovered, setHovered] = useState<Project | null>(null);
-  const [open, setOpen] = useState<Project | null>(null);
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const clockRef = useRef<HTMLSpanElement | null>(null);
-  const wallRef = useRef<SalonHandle | null>(null);
-  const timer = useRef(0);
+  const enterRef = useRef<HTMLButtonElement | null>(null);
+  const hiddenRef = useRef(hidden);
+  const syncClock = useRef<(() => void) | null>(null);
   const press = useRef<{ x: number; y: number } | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const dragged = useRef(false);
 
-  // the boot script's flag has done its job once React is in charge
-  useEffect(() => {
-    delete document.documentElement.dataset.entered;
-    return () => window.clearTimeout(timer.current);
-  }, []);
+  useImperativeHandle(
+    ref,
+    () => ({
+      root: () => sectionRef.current,
+      pieces: () => Array.from(sectionRef.current?.querySelectorAll<HTMLElement>(".hero__piece") ?? []),
+      focusEnter: () => enterRef.current?.focus({ preventScroll: true }),
+    }),
+    [],
+  );
 
-  /** Hand over to the Salon Wall once the strip has straightened. */
-  const enter = useCallback(() => {
-    if (phase !== "hero" || open) return;
+  const enter = (via?: Via) => {
+    if (!active) return;
     setHovered(null);
-    writeEntered(true);
-    setMoved("entering");
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => {
-      setMoved("gallery");
-      wallRef.current?.focus();
-    }, HANDOFF_MS);
-  }, [phase, open]);
-
-  const back = useCallback(() => {
-    if (phase !== "gallery" || open) return;
-    writeEntered(false);
-    setMoved("leaving");
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setMoved("hero"), RETURN_MS);
-  }, [phase, open]);
-
-  const closeProject = useCallback(() => setOpen(null), []);
+    onEnter(via);
+  };
 
   // Enter / ↓ / PageDown / Space enter the gallery, and so does a click anywhere
   // that isn't on a link or control (the nav keeps working as normal)
   useEffect(() => {
-    if (phase !== "hero" || open) return;
+    if (!active) return;
     const CONTROLS = "a, button, input, textarea, select, label, summary, [role='button'], [role='link']";
     const onControl = (t: EventTarget | null) => t instanceof Element && !!t.closest(CONTROLS);
     const onKey = (e: KeyboardEvent) => {
@@ -108,7 +97,7 @@ export function ContactSheetHero({ projects }: { projects: Project[] }) {
       const arrows = e.key === "ArrowDown" || e.key === "PageDown";
       if (arrows || ((e.key === "Enter" || e.key === " ") && !onControl(e.target))) {
         e.preventDefault();
-        enter();
+        onEnter();
       }
     };
     const onClick = (e: MouseEvent) => {
@@ -117,7 +106,7 @@ export function ContactSheetHero({ projects }: { projects: Project[] }) {
         dragged.current = false; // this release ended a drag, which already entered
         return;
       }
-      enter();
+      onEnter();
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("click", onClick);
@@ -125,10 +114,10 @@ export function ContactSheetHero({ projects }: { projects: Project[] }) {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("click", onClick);
     };
-  }, [phase, open, enter]);
+  }, [active, onEnter]);
 
   // Running timecode, written straight to the DOM (no re-render 24 times a second).
-  // It and the strips rest while the hero is off screen or the tab is hidden.
+  // It and the strips rest while the hero is off screen, behind the wall, or the tab is hidden.
   useEffect(() => {
     const section = sectionRef.current;
     const clock = clockRef.current;
@@ -152,7 +141,7 @@ export function ContactSheetHero({ projects }: { projects: Project[] }) {
       raf = requestAnimationFrame(frame);
     };
     const sync = () => {
-      const run = inView && !document.hidden;
+      const run = inView && !hiddenRef.current && !document.hidden;
       section.toggleAttribute("data-paused", !run);
       const tick = run && !still && !phone.matches;
       if (tick && !raf) {
@@ -169,6 +158,7 @@ export function ContactSheetHero({ projects }: { projects: Project[] }) {
       sync();
     });
     io.observe(section);
+    syncClock.current = sync;
     document.addEventListener("visibilitychange", sync);
     phone.addEventListener("change", sync);
     sync();
@@ -177,12 +167,18 @@ export function ContactSheetHero({ projects }: { projects: Project[] }) {
       document.removeEventListener("visibilitychange", sync);
       phone.removeEventListener("change", sync);
       cancelAnimationFrame(raf);
+      syncClock.current = null;
     };
   }, []);
 
+  useEffect(() => {
+    hiddenRef.current = hidden;
+    syncClock.current?.();
+  }, [hidden]);
+
   /* ── hero gestures: scroll down, swipe up, or drag the strips sideways ── */
   const onWheel = (e: ReactWheelEvent) => {
-    if (e.deltaY > 4 && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) enter();
+    if (e.deltaY > 4 && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) enter("wheel");
   };
   const onTouchStart = (e: ReactTouchEvent) => {
     const t = e.touches[0];
@@ -224,8 +220,7 @@ export function ContactSheetHero({ projects }: { projects: Project[] }) {
     enter();
   };
 
-  const inHero = phase === "hero";
-  const inGallery = phase === "gallery";
+  const inHero = !hidden;
 
   /** One film strip. `offset` rotates the list; only the first copy of strip A can be tabbed to. */
   const strip = (letter: "A" | "B", offset: number) => {
@@ -268,12 +263,15 @@ export function ContactSheetHero({ projects }: { projects: Project[] }) {
       );
     }
     return (
+      // the wrapper drops in on "Back"; the strip inside keeps its own slide
+      <div className="hero__piece hero__strip">
       <div
         className={`strip ${letter === "B" ? "rev strip--b" : ""} ${copies === 4 ? "strip--x4" : ""}`}
         // the repeats exist only to make the loop seamless
         aria-hidden={letter === "B" ? true : undefined}
       >
         {frames}
+      </div>
       </div>
     );
   };
@@ -282,77 +280,62 @@ export function ContactSheetHero({ projects }: { projects: Project[] }) {
   const caption = inHero && hovered ? { key: hovered.id, title: hovered.title, category: hovered.category } : null;
 
   return (
-    <>
-      <main className="app home" aria-hidden={open ? true : undefined}>
-        <section
-          ref={sectionRef}
-          className={`hero ${inHero ? "" : "is-in"} ${inGallery ? "is-gone" : ""}`}
-          aria-label="Contact sheet of selected works"
-          onWheel={onWheel}
-          onTouchStart={onTouchStart}
-          onTouchEnd={onTouchEnd}
+    <section
+      ref={sectionRef}
+      className="hero scene"
+      data-hidden={hidden}
+      inert={hidden}
+      aria-label="Contact sheet of selected works"
+      onWheel={onWheel}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+    >
+      {projects.length > 0 && (
+        <div
+          className="reel"
+          onPointerDown={onReelDown}
+          onPointerMove={onReelMove}
+          onPointerUp={onReelUp}
+          onPointerCancel={onReelUp}
         >
-          {projects.length > 0 && (
-            <div
-              className="reel"
-              onPointerDown={onReelDown}
-              onPointerMove={onReelMove}
-              onPointerUp={onReelUp}
-              onPointerCancel={onReelUp}
-            >
-              {strip("A", 0)}
-              {strip("B", Math.floor(projects.length / 2))}
-            </div>
-          )}
-
-          <h1 className="hero__name">
-            <span className="hero__line hero__line--first">
-              <span>Jainam</span>
-            </span>
-            <span className="hero__line hero__line--last">
-              <span>Bhavsar</span>
-            </span>
-          </h1>
-        </section>
-
-        <div className={`home__gallery ${inGallery ? "is-ready" : ""}`}>
-          <SalonWall
-            ref={wallRef}
-            projects={projects}
-            shown={inGallery}
-            enabled={inGallery && !open}
-            onOpen={setOpen}
-            onLeave={back}
-          />
+          {strip("A", 0)}
+          {strip("B", Math.floor(projects.length / 2))}
         </div>
+      )}
 
-        <footer className="caption">
-          {caption && (
-            <div className="caption__inner" key={caption.key}>
-              {caption.title && <p className="caption__title">{caption.title}</p>}
-              {caption.category && <p className="caption__category">{caption.category}</p>}
-            </div>
-          )}
-        </footer>
+      <h1 className="hero__name">
+        <span className="hero__piece hero__line hero__line--first">
+          <span>Jainam</span>
+        </span>
+        <span className="hero__piece hero__line hero__line--last">
+          <span>Bhavsar</span>
+        </span>
+      </h1>
 
-        <div className={`hero__bar xs ${inGallery ? "is-hidden" : ""}`} aria-hidden={inGallery ? true : undefined}>
-          <p className="hero__rec" aria-hidden="true">
-            <span className="hero__dot" />
-            <span className="hero__rec-label">Rec</span>
-            <span className="hero__clock" ref={clockRef}>
-              00:00:00:00
-            </span>
-          </p>
-          <button type="button" className="link hero__enter" onClick={inHero ? () => enter() : back}>
-            {inHero ? "Enter the gallery" : "Back"}
-            <svg className={`hero__arrow ${inHero ? "" : "is-up"}`} viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
-              <path d="M6 1v10M1.5 6.5 6 11l4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.1" />
-            </svg>
-          </button>
-        </div>
-      </main>
+      <footer className="caption">
+        {caption && (
+          <div className="caption__inner" key={caption.key}>
+            {caption.title && <p className="caption__title">{caption.title}</p>}
+            {caption.category && <p className="caption__category">{caption.category}</p>}
+          </div>
+        )}
+      </footer>
 
-      <ProjectModal project={open} onClose={closeProject} />
-    </>
+      <div className="hero__piece hero__bar xs">
+        <p className="hero__rec" aria-hidden="true">
+          <span className="hero__dot" />
+          <span className="hero__rec-label">Rec</span>
+          <span className="hero__clock" ref={clockRef}>
+            00:00:00:00
+          </span>
+        </p>
+        <button ref={enterRef} type="button" className="link hero__enter" onClick={() => enter()}>
+          Enter the gallery
+          <svg className="hero__arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+            <path d="M6 1v10M1.5 6.5 6 11l4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.1" />
+          </svg>
+        </button>
+      </div>
+    </section>
   );
 }

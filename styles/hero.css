@@ -1,6 +1,6 @@
 /* ───────────────────────── Home: Contact Sheet hero ─────────────────────────
-   Two slanted film strips behind the big name. On "Enter" (.is-in) the strip
-   straightens, the name fades and the horizontal gallery underneath takes over. */
+   Two slanted film strips behind the big name. The move to the Salon Wall
+   (the "Depth Lift") is played from HomeStage.tsx; the stage is in stage.css. */
 
 .home {
   min-height: 680px;
@@ -13,55 +13,22 @@
   --gap: 12px;
   --holes: 10; /* sprocket holes per frame */
   --pitch: calc((var(--fw) + var(--gap)) / var(--holes));
-  /* distance from the middle of the reel to the middle of the first strip */
-  --shift: calc((var(--fh) + 52px + 28px) / 2);
 
   position: relative;
-  z-index: 2;
   height: 100%;
   overflow: hidden;
   overflow: clip; /* never scrollable, even when an off-screen frame takes focus */
-  background: var(--bg);
+  /* no background of its own: the stage is the dark, so the wall shows through while it tips away */
   isolation: isolate;
   touch-action: pan-y;
-  transition:
-    opacity 0.9s var(--ease),
-    visibility 0s;
-}
-/* handed over to the gallery */
-.hero.is-gone {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition:
-    opacity 0.9s var(--ease),
-    visibility 0s 0.9s;
-}
-/* returning visitor on a fresh load: no flash of the hero before React starts */
-html[data-entered] .hero {
-  opacity: 0;
-  transition: none;
-}
-
-.home__gallery {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-}
-.gallery:focus,
-.gallery:focus-visible {
-  outline: none;
 }
 
 /* ───────── Film reel ───────── */
-.reel{position:absolute; left:-16%; width:132%; top:50%; display:flex; flex-direction:column; gap:28px; transform:translateY(-50%) rotate(-6deg); transition:transform 1.4s var(--ease-out)}
+.reel{position:absolute; left:-16%; width:132%; top:50%; display:flex; flex-direction:column; gap:28px; transform:translateY(-50%) rotate(-6deg)}
 .reel {
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
-}
-.hero.is-in .reel {
-  transform: translateY(calc(-50% + var(--shift))) rotate(0deg) scale(1.18);
 }
 
 /* Side padding is half the gap, and the sprocket pitch divides one frame
@@ -82,15 +49,9 @@ html[data-entered] .hero {
   animation-direction: reverse;
   animation-duration: 64s;
 }
-.strip--b {
-  transition: opacity 0.9s var(--ease);
-}
-.hero.is-in .strip--b {
-  opacity: 0;
-}
 .reel:hover .strip,
 .reel:has(:focus-visible) .strip,
-.hero.is-in .strip,
+.hero[data-hidden="true"] .strip,
 .hero[data-paused] .strip {
   animation-play-state: paused;
 }
@@ -165,13 +126,6 @@ html[data-entered] .hero {
   color: #f2eee6;
   margin: 0;
   font-weight: 400;
-  transition:
-    opacity 0.9s var(--ease),
-    transform 1.2s var(--ease-out);
-}
-.hero.is-in .hero__name {
-  opacity: 0;
-  transform: translateY(-24px);
 }
 .hero__line {
   display: block;
@@ -283,18 +237,4 @@ html[data-entered] .hero {
   .hero__dot {
     animation: none;
   }
-}
-
-/* the Salon Wall has its own bottom bar */
-.hero__bar {
-  transition:
-    opacity 0.6s var(--ease),
-    visibility 0s;
-}
-.hero__bar.is-hidden {
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 0.6s var(--ease),
-    visibility 0s 0.6s;
 }

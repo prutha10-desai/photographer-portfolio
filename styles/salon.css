@@ -2,7 +2,9 @@
    Works hung salon-style on a dark wall. SalonWall.tsx writes --nx / --ny
    (−1…1, pointer or idle drift) on .salon; the wall moves against the pointer
    and each frame moves by its own depth --d, which gives the room its depth.
-   Frame sizes are design px × --k (screen scale, set from JS). */
+   Frame sizes are design px × --k (screen scale, set from JS).
+   The entrance from the hero is played from HomeStage.tsx on .salon__bg,
+   .salon__fade, .salon-slot__in, .light and .salon__bar. */
 
 .salon {
   --nx: 0;
@@ -12,12 +14,7 @@
   height: 100%;
   min-height: 680px;
   overflow: hidden;
-  background: #0b0b0b;
-  opacity: 0;
-  transition: opacity 1.4s var(--ease);
-}
-.home__gallery.is-ready > .salon {
-  opacity: 1;
+  /* no background here: the wall (.salon__bg) fades up on its own behind the rising frames */
 }
 .salon:focus,
 .salon:focus-visible {
@@ -36,33 +33,43 @@
 }
 
 /* ───────── Wall ───────── */
+/* the wall surface; it moves with the frame container, like it used to as its background */
+.salon__bg {
+  position: absolute;
+  inset: -10%;
+  background: radial-gradient(ellipse at 50% 40%, #151413 0%, #0b0b0b 70%);
+  transform: translate3d(calc(var(--nx) * -70px), calc(var(--ny) * -45px), 0);
+  transition: transform 1.2s var(--ease-out);
+  pointer-events: none;
+}
 .salon__wall {
   position: absolute;
   left: -10%;
   top: -10%;
   width: 120%;
   height: calc(120% * var(--H, 1));
-  background: radial-gradient(ellipse at 50% 40%, #151413 0%, #0b0b0b 70%);
+  /* the frames rise in 3D inside it (HomeStage sets the origin to the screen's middle) */
+  perspective: 1400px;
   transform: translate3d(calc(var(--nx) * -70px), calc(var(--ny) * -45px), 0);
   transition: transform 1.2s var(--ease-out);
 }
 
 /* ───────── Slots ───────── */
+/* three layers per frame, so no two animations ever fight over one transform:
+   slot + depth = place and parallax, __in = the entrance, .fr = hover */
 .salon-slot {
   position: absolute;
   left: var(--x);
   top: var(--y);
+  transform-style: preserve-3d; /* pass the wall's perspective down to __in */
 }
 .salon-slot__depth {
   transform: translate3d(calc(var(--nx) * var(--d) * -22px), calc(var(--ny) * var(--d) * -16px), 0);
   transition: transform 1.4s var(--ease-out);
+  transform-style: preserve-3d;
 }
-/* the hang-in lives here, so it never fights the frame's hover transform */
-.salon-slot__hang {
-  opacity: 0;
-}
-.salon.is-shown .salon-slot__hang {
-  animation: salon-hang 1.2s var(--ease-out) calc(var(--i) * 80ms) both;
+.salon-slot__in {
+  transform-origin: 50% 100%;
 }
 @keyframes salon-hang {
   from {
@@ -90,19 +97,16 @@
     transform 0.8s var(--ease-out),
     filter 0.6s var(--ease);
 }
-/* picture light */
-.fr::before {
-  content: "";
+/* picture light: its own element so it can switch on after the frame lands; no hard edges */
+.light {
   position: absolute;
-  left: -30%;
-  right: -30%;
-  top: -120px;
-  height: 180px;
+  left: 50%;
+  top: -60%;
+  width: 170%;
+  height: 130%;
+  transform: translateX(-50%);
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 100%, rgba(242, 238, 230, 0.1), transparent 70%);
-  /* the glow peaks at the box's bottom edge; fade it so no hard line shows beside the frame */
-  -webkit-mask-image: linear-gradient(#000 45%, transparent);
-  mask-image: linear-gradient(#000 45%, transparent);
+  background: radial-gradient(closest-side, rgba(255, 224, 178, 0.13), rgba(255, 224, 178, 0.04) 60%, transparent);
 }
 .fr:focus-visible {
   outline-offset: 6px;
@@ -176,7 +180,7 @@
 .salon__wall:has(.fr:focus-visible) .plaque {
   opacity: 0.35;
 }
-.salon-slot__hang:has(.fr:focus-visible) .plaque {
+.salon-slot__in:has(.fr:focus-visible) .plaque {
   opacity: 1;
 }
 .salon-slot:has(.fr:focus-visible) {
@@ -197,7 +201,7 @@
   .salon__wall:has(.fr:hover) .plaque {
     opacity: 0.35;
   }
-  .salon-slot__hang:has(.fr:hover) .plaque {
+  .salon-slot__in:has(.fr:hover) .plaque {
     opacity: 1;
   }
   .salon-slot:has(.fr:hover) {
@@ -236,35 +240,52 @@
 .salon__hint--touch {
   display: none;
 }
+.salon__end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 32px;
+  margin-left: auto;
+}
+.salon__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8em;
+  pointer-events: auto;
+}
 /* a soft fade behind the bar, so a low plaque never collides with its text */
-.salon::after {
-  content: "";
+.salon__fade {
   position: absolute;
   z-index: 4;
   left: 0;
   right: 0;
+  pointer-events: none;
+}
+.salon__fade--bottom {
   bottom: 0;
   height: 110px;
   background: linear-gradient(rgba(11, 11, 11, 0), rgba(11, 11, 11, 0.85) 70%);
-  pointer-events: none;
+}
+.salon__fade--top {
+  display: none;
 }
 
 /* ───────── Phones and touch: a vertical column ───────── */
 @media (max-width: 759px), (pointer: coarse) {
-  .salon {
-    background: radial-gradient(ellipse at 50% 40%, #151413 0%, #0b0b0b 70%);
+  .salon__bg {
+    inset: 0;
+    transform: none;
+    transition: none;
   }
   /* keep the nav readable over frames scrolling underneath it */
-  .salon::before {
-    content: "";
-    position: absolute;
-    z-index: 4;
-    left: 0;
-    right: 0;
+  .salon__fade--top {
+    display: block;
     top: 0;
     height: 88px;
     background: linear-gradient(#0b0b0b, rgba(11, 11, 11, 0));
-    pointer-events: none;
+  }
+  .salon__fade--bottom {
+    display: none; /* the bar carries its own fade here */
   }
   .salon__scroll,
   .salon__scroll.is-tall {
@@ -284,7 +305,6 @@
     align-items: center;
     gap: clamp(64px, 14vw, 96px);
     padding: 132px 0 150px;
-    background: none;
     transform: none;
     transition: none;
   }
@@ -311,12 +331,17 @@
     max-width: min(86vw, 420px);
     white-space: normal;
   }
-  /* frames hang in as they scroll into view */
-  .salon.is-shown .salon-slot__hang {
-    animation: none;
+  /* frames below the fold hang in as they scroll into view; the ones that rose
+     in with the entrance (.is-landed) are already there */
+  .salon-slot__in {
+    opacity: 0;
   }
-  .salon.is-shown .salon-slot.is-in .salon-slot__hang {
+  .salon-slot.is-in .salon-slot__in {
     animation: salon-hang 1.2s var(--ease-out) both;
+  }
+  .salon-slot.is-landed .salon-slot__in {
+    opacity: 1;
+    animation: none;
   }
   .salon__bar {
     left: 0;
@@ -335,6 +360,7 @@
 
 /* ───────── Reduced motion: frames sit still at their slots ───────── */
 @media (prefers-reduced-motion: reduce) {
+  .salon__bg,
   .salon__wall,
   .salon-slot__depth {
     transform: none !important;
@@ -343,8 +369,8 @@
   .salon-slot {
     --py: 0px;
   }
-  .salon-slot__hang {
-    opacity: 1;
+  .salon-slot__in {
+    opacity: 1 !important;
     animation: none !important;
   }
 }
