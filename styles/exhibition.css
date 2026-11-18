@@ -777,3 +777,237 @@
 .totop:hover svg{transform:translateY(-3px)}
 .totop:focus-visible{outline:1px solid var(--ink);outline-offset:4px}
 @media (max-width:640px){.totop{width:44px;height:44px;bottom:calc(var(--edge) + 26px)}}
+
+/* ───────────────────────── Videos page: no bottom row ─────────────────────────
+   The Videos exhibition drops the place / counter row, so its back-to-top
+   button sits at the very bottom. Photography keeps both as they are. */
+.app--exhibition[data-type="video"] .exh-chrome {
+  display: none;
+}
+.app--exhibition[data-type="video"] .totop {
+  bottom: var(--edge);
+}
+
+/* ───────────────────────── Tape Rewind entrance (Videos) ─────────────────────────
+   TapeEntrance toggles .is-rew (rewinding), .is-paused (off screen / tab hidden)
+   and .is-posters (no preview clips) on .te, and .is-on on the visible film. */
+
+.te {
+  --fringe: 3px 0 rgba(255, 60, 60, 0.5), -3px 0 rgba(60, 140, 255, 0.5);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--edge) + 72px) var(--edge) calc(var(--edge) + 48px);
+  text-align: center;
+  overflow: hidden;
+}
+.te.is-rew {
+  --fringe: 9px 0 rgba(255, 60, 60, 0.7), -9px 0 rgba(60, 140, 255, 0.7);
+}
+
+/* 1 · films: stacked, only the current one shown — tape cuts are hard */
+.te__films {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.te.is-rew .te__films {
+  animation: te-shake 0.09s steps(2) infinite;
+}
+@keyframes te-shake {
+  50% {
+    transform: translate(-14px, 3px) skewX(-4deg);
+  }
+}
+.te__film {
+  position: absolute;
+  inset: -3%;
+  opacity: 0;
+  filter: saturate(1.25) contrast(1.1) brightness(0.55) blur(0.6px);
+}
+.te__film.is-on {
+  opacity: 1;
+}
+.te__film .media img,
+.te__clip {
+  object-fit: cover;
+}
+.te__clip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.te.is-posters .te__clip {
+  display: none;
+}
+
+/* 2 · scan lines */
+.te__scan {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 3px);
+}
+
+/* 3 · tracking band: the track is as tall as the wall and slides by its own
+   height (top −10% → 110%), so the band moves on the compositor */
+.te__track {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  animation: te-roll 5s linear infinite;
+}
+.te.is-rew .te__track {
+  animation-duration: 0.5s;
+}
+.te__band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 9%;
+  background: linear-gradient(180deg, transparent, rgba(242, 238, 230, 0.14), rgba(242, 238, 230, 0.04), transparent);
+}
+.te.is-rew .te__band {
+  height: 22%;
+}
+@keyframes te-roll {
+  from {
+    transform: translateY(-10%);
+  }
+  to {
+    transform: translateY(110%);
+  }
+}
+.te.is-paused .te__track,
+.te.is-paused .te__films {
+  animation-play-state: paused;
+}
+
+/* 4 · vignette */
+.te__vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(11, 11, 11, 0.25) 30%, rgba(11, 11, 11, 0.85) 100%);
+}
+
+/* 5 · the words */
+.te__text {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.te__eyebrow {
+  color: var(--muted);
+  margin-bottom: 28px;
+}
+.te__title {
+  font-size: clamp(52px, 7vw, 108px);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 0.86;
+  letter-spacing: -0.015em;
+  /* italic overhang and the descender room */
+  padding: 0 0.08em 0.12em;
+  text-shadow: var(--fringe);
+  transition: text-shadow 0.25s var(--ease);
+}
+.te__line {
+  margin-top: 40px;
+}
+.te__enter {
+  margin-top: 44px;
+}
+.te__rise {
+  animation: fe-rise 1.4s var(--ease-out) both;
+  animation-delay: calc(var(--i) * 0.15s);
+}
+
+/* 6 · on-screen display */
+.te__osd {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  font-family: var(--font-osd), ui-monospace, monospace;
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  font-weight: 400;
+  color: #f2eee6;
+  text-shadow: 2px 0 rgba(255, 60, 60, 0.6), -2px 0 rgba(60, 140, 255, 0.6);
+  white-space: nowrap;
+}
+.te__mode,
+.te__counter,
+.te__tape {
+  position: absolute;
+}
+.te__mode {
+  left: calc(var(--edge) + 8px);
+  top: 118px;
+}
+.te__counter {
+  right: calc(var(--edge) + 8px);
+  top: 118px;
+  font-variant-numeric: tabular-nums;
+}
+.te__tape {
+  left: calc(var(--edge) + 8px);
+  bottom: calc(var(--edge) + 2px);
+  max-width: calc(100% - 2 * var(--edge) - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 24px;
+  pointer-events: auto;
+}
+.te__cat {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .te__tape:hover .te__cat {
+    display: inline;
+  }
+}
+
+@media (max-width: 640px) {
+  .te__osd {
+    font-size: 22px;
+  }
+  .te__mode,
+  .te__counter {
+    top: 96px;
+  }
+  .te__tape {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .te,
+  .te.is-rew {
+    --fringe: 1px 0 rgba(255, 60, 60, 0.5), -1px 0 rgba(60, 140, 255, 0.5);
+  }
+  .te__rise,
+  .te.is-rew .te__films,
+  .te__track {
+    animation: none;
+  }
+  .te__track {
+    transform: translateY(40%);
+  }
+  .te__title {
+    transition: none;
+  }
+}

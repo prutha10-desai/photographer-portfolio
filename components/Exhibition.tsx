@@ -6,6 +6,7 @@ import { projectImages } from "@/lib/projectImages";
 import { exhibitions } from "@/data/exhibitions";
 import { MediaImage } from "./Media";
 import { FocusEntrance } from "./exhibition/FocusEntrance";
+import { TapeEntrance } from "./exhibition/TapeEntrance";
 import { BackToTop } from "./exhibition/BackToTop";
 import Link from "next/link";
 
@@ -230,6 +231,18 @@ export function Exhibition({ type, projects, enabled, onOpen, jump }: Props) {
               subtitle={text.line}
               onEnter={works > 0 ? () => goTo(1) : undefined}
               image={exhibitions.photography.entranceImage ?? (first?.kind === "photo" ? first.image.src : undefined)}
+            />
+          );
+        }
+        if (type === "video") {
+          const text = entranceText(type, projects, works);
+          return (
+            <TapeEntrance
+              eyebrow={text.eyebrow}
+              title={text.title}
+              subtitle={text.line}
+              films={projects}
+              onEnter={works > 0 ? () => goTo(1) : undefined}
             />
           );
         }

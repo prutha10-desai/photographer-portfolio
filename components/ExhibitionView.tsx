@@ -37,7 +37,7 @@ export function ExhibitionView({ type, projects }: Props) {
 
   return (
     <>
-      <div className="app app--exhibition is-ready" aria-hidden={covered ? true : undefined}>
+      <div className="app app--exhibition is-ready" data-type={type} aria-hidden={covered ? true : undefined}>
         <Exhibition type={type} projects={projects} enabled={!covered} onOpen={openProject} jump={jump} />
       </div>
 
