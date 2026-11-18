@@ -1,0 +1,36 @@
+/* ───────────────────────── Home: the stage ─────────────────────────
+   The hero and the Salon Wall are both mounted, as direct children of the
+   stage, and HomeStage.tsx moves between them (the "Depth Lift"). The stage's
+   perspective projects the scenes' 3D tilt, so nothing between the stage and
+   a scene may set overflow, filter, opacity or transform. */
+
+.stage {
+  position: fixed;
+  inset: 0;
+  height: auto;
+  perspective: 1400px;
+  overflow: hidden;
+  background: var(--bg);
+}
+.stage > .scene {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  transform-style: flat;
+}
+.stage > .scene[data-hidden="true"] {
+  visibility: hidden;
+}
+/* no hover or clicks while a move plays (the bars' controls opt back in with pointer-events: auto) */
+.stage[data-busy] > .scene,
+.stage[data-busy] > .scene * {
+  pointer-events: none;
+}
+
+/* a returning visitor on a fresh load: show the wall before React starts, never a flash of the hero */
+html[data-entered] .stage > .hero {
+  visibility: hidden;
+}
+html[data-entered] .stage > .salon {
+  visibility: visible;
+}

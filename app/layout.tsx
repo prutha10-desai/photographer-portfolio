@@ -7,6 +7,7 @@ import "@/styles/salon.css";
 import "@/styles/modal.css";
 import "@/styles/exhibition.css";
 import "@/styles/hero.css";
+import "@/styles/stage.css";
 import "@/styles/darkroom.css";
 
 const serif = Cormorant_Garamond({
