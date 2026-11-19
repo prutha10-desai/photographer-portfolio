@@ -1,0 +1,223 @@
+/* ───────────────────────── First-visit intro ─────────────────────────
+   #intro-shell is server-rendered as the first child of <body>, so it is on
+   screen at first paint; the boot script in <head> hides it before paint when
+   the intro has already been seen this session. HUD/flash/blackout styles are
+   ported from docs/intro-reference.html. */
+
+#intro-shell {
+  --intro-ivory: #f2eee6;
+  --intro-muted: #9a968f;
+  --intro-red: #ff4d3d;
+  --intro-green: #3bd16f;
+  --intro-edge: clamp(18px, 3vw, 40px);
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #0b0b0b;
+  color: var(--intro-ivory);
+  overflow: hidden;
+}
+html[data-intro="skip"] #intro-shell {
+  display: none;
+}
+
+/* while the intro covers the page: no scrolling, and on-load CSS animations wait at their first frame */
+html[data-intro="play"]:not([data-intro-state]),
+html[data-intro="fade"]:not([data-intro-state]) {
+  overflow: hidden;
+}
+html[data-intro="play"]:not([data-intro-state="done"]) #site *,
+html[data-intro="fade"]:not([data-intro-state="done"]) #site * {
+  animation-play-state: paused !important;
+}
+#site {
+  display: contents;
+}
+
+/* reduced motion: a plain dark sheet that fades out */
+html[data-intro="fade"] .intro-hud,
+html[data-intro="fade"] .intro-skip,
+html[data-intro="fade"] .intro-gl {
+  display: none;
+}
+
+.intro-gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.intro-gl.is-off {
+  display: none;
+}
+
+.intro-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--font-intro-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--intro-muted);
+}
+.intro-tl {
+  position: absolute;
+  top: var(--intro-edge);
+  left: var(--intro-edge);
+  line-height: 1.8;
+}
+.intro-tl b {
+  color: var(--intro-ivory);
+  font-weight: 500;
+}
+.intro-bl {
+  position: absolute;
+  left: var(--intro-edge);
+  bottom: calc(var(--intro-edge) + 14px);
+}
+.intro-phase {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--font-intro-serif), Georgia, serif;
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: clamp(24px, 2.6vw, 34px);
+  color: var(--intro-ivory);
+  transition: opacity 0.35s;
+}
+.intro-br {
+  position: absolute;
+  right: var(--intro-edge);
+  bottom: calc(var(--intro-edge) + 6px);
+  text-align: right;
+}
+.intro-pct {
+  font-family: var(--font-intro-serif), Georgia, serif;
+  font-size: clamp(64px, 9vw, 128px);
+  line-height: 0.8;
+  color: var(--intro-ivory);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.intro-pct sup {
+  font-size: 0.28em;
+  vertical-align: top;
+  margin-left: 4px;
+  color: var(--intro-muted);
+}
+.intro-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: #1c1b1a;
+}
+.intro-bar i {
+  position: absolute;
+  inset: 0;
+  background: var(--intro-red);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+/* focus brackets, positioned by transform every frame */
+.intro-brk {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 120px;
+  height: 120px;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.intro-brk i {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid rgba(242, 238, 230, 0.75);
+  transition: border-color 0.15s;
+}
+.intro-brk i:nth-child(1) {
+  left: 0;
+  top: 0;
+  border-right: 0;
+  border-bottom: 0;
+}
+.intro-brk i:nth-child(2) {
+  right: 0;
+  top: 0;
+  border-left: 0;
+  border-bottom: 0;
+}
+.intro-brk i:nth-child(3) {
+  left: 0;
+  bottom: 0;
+  border-right: 0;
+  border-top: 0;
+}
+.intro-brk i:nth-child(4) {
+  right: 0;
+  bottom: 0;
+  border-left: 0;
+  border-top: 0;
+}
+.intro-brk.lock i {
+  border-color: var(--intro-green);
+}
+.intro-af {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  margin-top: 8px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 10px;
+}
+.intro-brk.lock .intro-af {
+  color: var(--intro-green);
+}
+
+.intro-skip {
+  position: absolute;
+  z-index: 2;
+  top: var(--intro-edge);
+  right: var(--intro-edge);
+  padding: 6px 0;
+  font-family: var(--font-intro-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--intro-muted);
+  transition: color 0.3s;
+}
+.intro-skip:hover,
+.intro-skip:focus-visible {
+  color: var(--intro-ivory);
+}
+@media (pointer: coarse) {
+  .intro-skip {
+    min-height: 44px;
+    padding: 0 4px;
+    margin-top: -12px;
+  }
+}
+
+.intro-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.intro-blk {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}

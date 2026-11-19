@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jainam — 3D shutter intro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0B0B0B;--ivory:#F2EEE6;--muted:#9a968f;--red:#FF4D3D;--green:#3BD16F;--edge:clamp(18px,3vw,40px)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);color:var(--ivory);font-family:Geist,system-ui,sans-serif;overflow:hidden}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+  /* ---------- Home hero (what the intro reveals) ---------- */
+  #hero{position:fixed;inset:0;z-index:20;visibility:hidden;background:radial-gradient(ellipse at 50% 45%,#161514 0%,#0B0B0B 70%);overflow:hidden}
+  #hero .in{position:absolute;inset:0;transform-origin:50% 50%}
+  .nav{position:absolute;top:var(--edge);left:var(--edge);right:var(--edge);display:flex;justify-content:space-between;font-size:13px;letter-spacing:.18em;text-transform:uppercase}
+  .nav span{margin-right:28px;opacity:.85}
+  .strip{position:absolute;left:-10%;width:120%;height:150px;display:flex;gap:14px;padding:18px 14px;background:#141312;border-block:1px solid #222}
+  .strip::before,.strip::after{content:"";position:absolute;left:0;right:0;height:8px;background:repeating-linear-gradient(90deg,transparent 0 10px,#0B0B0B 10px 20px)}
+  .strip::before{top:4px}.strip::after{bottom:4px}
+  .strip i{flex:0 0 170px;border-radius:2px}
+  .sA{top:16%;transform:rotate(-4deg)}.sB{bottom:14%;transform:rotate(3deg)}
+  .name{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;line-height:.86;pointer-events:none}
+  .name .a{font-family:"Instrument Serif";font-style:italic;font-size:clamp(70px,12vw,190px)}
+  .name .b{font-weight:800;font-size:clamp(54px,10vw,168px);letter-spacing:.06em}
+  .hbar{position:absolute;left:var(--edge);right:var(--edge);bottom:var(--edge);display:flex;justify-content:space-between;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .hbar b{color:var(--ivory);font-weight:500}
+
+  /* ---------- Intro loader ---------- */
+  #loader{position:fixed;inset:0;z-index:10;background:var(--bg)}
+  #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .hud{position:absolute;inset:0;pointer-events:none;font-family:"Geist Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .hud .tl{position:absolute;top:var(--edge);left:var(--edge);line-height:1.8}
+  .hud .tl b{color:var(--ivory);font-weight:500}
+  .hud .bl{position:absolute;left:var(--edge);bottom:calc(var(--edge) + 14px)}
+  .phase{font-family:"Instrument Serif";font-style:italic;text-transform:none;letter-spacing:0;font-size:clamp(24px,2.6vw,34px);color:var(--ivory);display:block;margin-bottom:6px;transition:opacity .35s}
+  .hud .br{position:absolute;right:var(--edge);bottom:calc(var(--edge) + 6px);text-align:right}
+  .pct{font-family:"Instrument Serif";font-size:clamp(64px,9vw,128px);line-height:.8;color:var(--ivory);letter-spacing:0;font-variant-numeric:tabular-nums}
+  .pct sup{font-size:.28em;vertical-align:top;margin-left:4px;color:var(--muted)}
+  .bar{position:absolute;left:0;right:0;bottom:0;height:2px;background:#1c1b1a}
+  .bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--red)}
+  .brk{position:absolute;left:0;top:0;width:120px;height:120px;transform:translate(-50%,-50%);opacity:0;transition:opacity .3s}
+  .brk i{position:absolute;width:16px;height:16px;border:1.5px solid rgba(242,238,230,.75);transition:border-color .15s}
+  .brk i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}
+  .brk i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+  .brk i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}
+  .brk i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+  .brk.lock i{border-color:var(--green)}
+  .af{position:absolute;left:50%;top:100%;margin-top:8px;transform:translateX(-50%);white-space:nowrap;font-size:10px}
+  .brk.lock .af{color:var(--green)}
+  .skip{position:absolute;top:var(--edge);right:var(--edge);pointer-events:auto;font-family:"Geist Mono";font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:6px 0}
+  .skip:hover{color:var(--ivory)}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;mix-blend-mode:screen}
+  #blk{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+
+  /* ---------- Prototype controls ---------- */
+  #dev{position:fixed;z-index:50;right:var(--edge);top:calc(var(--edge) + 34px);width:250px;background:rgba(20,19,18,.92);border:1px solid #2a2927;border-radius:10px;padding:12px 12px 6px;font-size:12px;backdrop-filter:blur(8px)}
+  #dev.min{width:auto;padding:8px 12px}
+  #dev.min .body{display:none}
+  #dev h4{font-family:"Geist Mono";font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:400;display:flex;justify-content:space-between;gap:12px;cursor:pointer}
+  .row{margin:10px 0}
+  .row label{display:block;font-family:"Geist Mono";font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .seg{display:flex;flex-wrap:wrap;gap:4px}
+  .seg button{padding:5px 8px;border:1px solid #333;border-radius:6px;font-size:11px;color:#cfcac2}
+  .seg button.on{background:var(--ivory);color:#111;border-color:var(--ivory)}
+  .sw{width:22px;height:22px;border-radius:50%;border:2px solid transparent;padding:0}
+  .sw.on{border-color:var(--ivory)}
+  .btn{width:100%;padding:8px;border-radius:7px;background:var(--red);color:#fff;font-weight:500;margin-top:4px}
+  .note{color:var(--muted);font-size:11px;line-height:1.45;margin:8px 0 6px}
+  #err{position:fixed;inset:auto 0 50% 0;text-align:center;color:var(--muted);font-family:"Geist Mono";font-size:12px;z-index:60;display:none}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+
+<!-- The real Home page goes here. The intro reveals it through the lens. -->
+<div id="hero" aria-hidden="true">
+  <div class="in">
+    <div class="strip sA" id="sA"></div>
+    <div class="strip sB" id="sB"></div>
+    <nav class="nav"><div><span>Videos</span><span>Photography</span></div><div>Info</div></nav>
+    <div class="name"><div class="a">Jainam</div><div class="b">BHAVSAR</div></div>
+    <div class="hbar"><span><b>Photography · Film</b> — Gandhinagar</span><span>Enter the gallery ↓</span></div>
+  </div>
+</div>
+
+<div id="loader">
+  <canvas id="gl"></canvas>
+  <div class="hud">
+    <div class="tl"><b>Jainam Bhavsar</b><br><span id="exif">f/2.8 · 1/250 · ISO 400</span></div>
+    <div class="brk" id="brk"><i></i><i></i><i></i><i></i><span class="af" id="af">AF · searching</span></div>
+    <div class="bl"><span class="phase" id="phase">Setting up the shot</span><span id="lt">Loading</span></div>
+    <div class="br"><div class="pct"><span id="pct">000</span><sup>%</sup></div></div>
+    <div class="bar"><i id="barI"></i></div>
+    <button class="skip" id="skip">Skip ›</button>
+  </div>
+  <div id="blk"></div>
+  <div id="flash"></div>
+</div>
+
+<div id="dev">
+  <h4 id="devH"><span>Prototype controls</span><span id="devT">–</span></h4>
+  <div class="body">
+    <div class="row"><label>Simulated connection</label>
+      <div class="seg" id="net"><button data-v="0.9" class="on">Fast</button><button data-v="3.6">4G</button><button data-v="9">Slow 3G</button></div></div>
+    <div class="row"><label>Playback</label>
+      <div class="seg"><button id="slow">Slow-mo</button><button id="snd">Shutter sound</button></div></div>
+    <div class="row"><label>Skin</label><div class="seg" id="skin"></div></div>
+    <div class="row"><label>Hair</label><div class="seg" id="hair"><button data-v="curly">Curly</button><button data-v="short">Short</button><button data-v="textured">Textured</button><button data-v="swept">Swept</button></div></div>
+    <div class="row"><label>Beard</label><div class="seg" id="beard"><button data-v="none">None</button><button data-v="light">Light</button><button data-v="stubble">Stubble</button><button data-v="full">Full</button></div></div>
+    <div class="row"><label>Glasses</label><div class="seg" id="glasses"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
+    <div class="row"><label>T-shirt</label><div class="seg" id="top"></div></div>
+    <div class="row"><label>Shorts</label><div class="seg" id="shorts"></div></div>
+    <div class="row"><label>Sneakers</label><div class="seg" id="kicks"><button data-v="patent">Red patent (his)</button><button data-v="chicago">Red · white</button><button data-v="bred">Black · red</button></div></div>
+    <p class="note">Face, hair and skin are matched to Jainam’s photo. Outfit: T-shirt, shorts, white crew socks, high-top sneakers.</p>
+    <button class="btn" id="replay">Replay intro</button>
+  </div>
+</div>
+<div id="err">Couldn’t load the 3D library. Check your connection and reload.</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* =========================================================
+   TIMING (seconds of animation time)
+   ========================================================= */
+const T = {
+  lightsUp: 0.5,        // spotlight fades up
+  lookUp: [0.3, 0.8],   // head lifts from camera screen to the viewer
+  raise: [0.7, 0.6],    // [start, duration] camera to eye
+  minClick: 1.6,        // earliest possible click, even on instant loads
+  lock: 0.22,           // AF lock (green) before the click
+  press: 0.12,          // finger press
+  dollyDelay: 0.12,     // after the flash peak
+  dolly: 0.85,          // push into the lens
+  irisAt: 0.62,         // iris starts at this fraction of the dolly
+  iris: 0.7,            // iris open duration
+};
+
+/* =========================================================
+   LOOK (placeholder until the photo arrives)
+   ========================================================= */
+const SKINS = ['#d9a57c','#c08a60','#b47c55','#9b6a45','#7d5538'];
+const TOPS  = ['#2b2b2e','#f2eee6','#3e4a3a','#7a2c24','#2f3d55'];
+const SHORTS = ['#1d1e21','#3a4150','#6b6f5a','#f2eee6'];
+const KICKS = {
+  patent: { base:'#f4ecea', over:'#c40f2b', collar:'#f4ecea', flap:'#c40f2b', mid:'#f1ebe3', sole:'#b80e28', lace:'#f7f3ef', gloss:1 },
+  chicago:{ base:'#f4f2ee', over:'#c8102e', collar:'#141414', flap:'#c8102e', mid:'#f4f2ee', sole:'#c8102e', lace:'#f7f3ef', gloss:0 },
+  bred:   { base:'#161616', over:'#c8102e', collar:'#161616', flap:'#161616', mid:'#f4f2ee', sole:'#c8102e', lace:'#161616', gloss:0 },
+};
+const look = { skin:'#b47c55', hair:'#110c0a', style:'curly', beard:'light', glasses:0, top:'#2b2b2e', shorts:'#1d1e21', kicks:'patent' };
+
+/* ---------- renderer / scene ---------- */
+const canvas = document.getElementById('gl');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias:true }); }
+catch(e){ document.getElementById('err').style.display='block'; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0b0b);
+scene.fog = new THREE.Fog(0x0b0b0b, 6, 12);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.22;
+
+const cam = new THREE.PerspectiveCamera(30, 1, 0.005, 40);
+const CAM_HOME = new THREE.Vector3(0.36, 1.25, 4.5);
+const LOOK_HOME = new THREE.Vector3(0, 0.92, 0);
+
+const hemi = new THREE.HemisphereLight(0xfff1e2, 0x0b0b0b, 0.3); scene.add(hemi);
+const key = new THREE.SpotLight(0xffe2b8, 0, 0, 0.5, 0.65, 0);
+key.position.set(-2.1, 4.2, 3.0); key.target.position.set(0, 0.8, 0);
+key.castShadow = true; key.shadow.mapSize.set(1024,1024); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+scene.add(key, key.target);
+const rim = new THREE.DirectionalLight(0xa9c2ff, 0); rim.position.set(2.4, 2.6, -3); scene.add(rim);
+const fill = new THREE.DirectionalLight(0xffffff, 0); fill.position.set(2.5, 1.5, 3); scene.add(fill);
+const flashLight = new THREE.PointLight(0xffffff, 0, 6, 0); scene.add(flashLight);
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30,30), new THREE.MeshStandardMaterial({ color:0x111010, roughness:.92 }));
+floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; scene.add(floor);
+
+/* ---------- helpers ---------- */
+const V = () => new THREE.Vector3();
+const UP = new THREE.Vector3(0,1,0);
+const mat = (c, r=.6, m=0, extra={}) => new THREE.MeshStandardMaterial({ color:c, roughness:r, metalness:m, ...extra });
+function mesh(geo, material, parent, pos, rot){
+  const m = new THREE.Mesh(geo, material); m.castShadow = true; m.receiveShadow = true;
+  if(pos) m.position.set(...pos); if(rot) m.rotation.set(...rot);
+  if(parent) parent.add(m); return m;
+}
+const clamp01 = x => Math.min(1, Math.max(0, x));
+const eio = x => x<.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2;
+const eout = x => 1-Math.pow(1-x, 4);
+const eoutX = x => x>=1 ? 1 : 1-Math.pow(2,-10*x);
+const lerp = (a,b,t) => a+(b-a)*t;
+const segment = (m, A, B) => { m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(UP, V().subVectors(B,A).normalize()); };
+
+/* =========================================================
+   DSLR
+   ========================================================= */
+const dslr = new THREE.Group(); scene.add(dslr);
+const M = {
+  body: mat(0x171717,.42,.08), rubber: mat(0x0c0c0c,.95), metal: mat(0x9a9a9a,.3,.9),
+  red: mat(0xff4d3d,.4,0,{emissive:0x3a0905}),
+  glass: new THREE.MeshPhysicalMaterial({ color:0x05070b, roughness:.04, metalness:.3, clearcoat:1, clearcoatRoughness:.02 }),
+  coat: mat(0x0b1222,.15,.4,{emissive:0x0d1635, emissiveIntensity:.6}),
+  flash: mat(0xdedad2,.25,0,{emissive:0xffffff, emissiveIntensity:0}),
+};
+mesh(new RoundedBoxGeometry(.15,.1,.075,4,.013), M.body, dslr, [-.01,0,0]);
+mesh(new RoundedBoxGeometry(.056,.036,.062,3,.009), M.body, dslr, [0,.063,-.004]);
+mesh(new RoundedBoxGeometry(.044,.016,.03,3,.006), M.body, dslr, [0,.086,.006]);
+const flashWin = mesh(new THREE.PlaneGeometry(.036,.009), M.flash, dslr, [0,.086,.0215]);
+mesh(new RoundedBoxGeometry(.036,.029,.022,3,.008), M.rubber, dslr, [0,.06,-.046]);
+mesh(new RoundedBoxGeometry(.038,.102,.088,4,.015), M.rubber, dslr, [-.074,-.002,.012]);
+const shutterBtn = mesh(new THREE.CylinderGeometry(.007,.007,.006,20), M.metal, dslr, [-.074,.053,.028]);
+mesh(new THREE.CylinderGeometry(.015,.015,.011,28), M.metal, dslr, [.042,.056,-.012]);
+mesh(new THREE.PlaneGeometry(.1,.068), mat(0x060708,.2,.2), dslr, [-.006,-.006,-.0381], [0,Math.PI,0]);
+[-1,1].forEach(s => mesh(new THREE.TorusGeometry(.006,.0016,6,12), M.metal, dslr, [s*.081,.04,-.005], [0,Math.PI/2,0]));
+// lens (axis +z)
+const lens = new THREE.Group(); lens.position.set(0,-.004,.0375); dslr.add(lens);
+const cyl = (r,l,mm,z,seg=40) => mesh(new THREE.CylinderGeometry(r,r,l,seg), mm, lens, [0,0,z], [Math.PI/2,0,0]);
+cyl(.036,.008,M.metal,.004);
+cyl(.034,.05,M.body,.033);
+const focusRing = new THREE.Group(); focusRing.position.z = .058; lens.add(focusRing);
+mesh(new THREE.CylinderGeometry(.0375,.0375,.028,48), M.rubber, focusRing, [0,0,0], [Math.PI/2,0,0]);
+for(let i=0;i<24;i++){ const a=i/24*Math.PI*2; mesh(new THREE.BoxGeometry(.003,.0018,.026), M.rubber, focusRing, [Math.cos(a)*.0382, Math.sin(a)*.0382, 0], [0,0,a+Math.PI/2]); }
+const front = new THREE.Group(); front.position.z = .072; lens.add(front);
+mesh(new THREE.CylinderGeometry(.0355,.034,.024,40), M.body, front, [0,0,.012], [Math.PI/2,0,0]);
+mesh(new THREE.TorusGeometry(.0352,.0016,8,48), M.red, front, [0,0,.006]);
+mesh(new THREE.CylinderGeometry(.038,.0355,.01,40), M.body, front, [0,0,.029], [Math.PI/2,0,0]);
+mesh(new THREE.CircleGeometry(.029,40), M.coat, front, [0,0,.0335]);
+const glass = mesh(new THREE.SphereGeometry(.05,40,16,0,Math.PI*2,0,.62), M.glass, front, [0,0,-.006], [Math.PI/2,0,0]);
+glass.scale.set(1,.42,1); glass.castShadow = false;
+// hands live on the camera
+const handPivotL = new THREE.Group(); handPivotL.position.set(0,-.004,.095); dslr.add(handPivotL);
+const finger = new THREE.Group(); finger.position.set(-.074,.068,.04); dslr.add(finger);
+
+/* =========================================================
+   JAINAM (stylized vinyl figure)
+   ========================================================= */
+let J = null;
+function buildJainam(){
+  if(J){ J.dispose(); }
+  const all = [];
+  const track = m => (all.push(m), m);
+  const skin = track(mat(look.skin,.55)), hair = track(mat(look.hair,.85)), top = track(mat(look.top,.88)),
+        shorts = track(mat(look.shorts,.85)), sock = track(mat(0xf6f4ef,.95)), mid = track(mat(0xf4f2ee,.55)),
+        K = KICKS[look.kicks], kb = track(mat(K.base,.55)), kc = track(mat(K.collar,.55)), ks = track(mat(K.sole,.7)), kmid = track(mat(K.mid,.6)), kl = track(mat(K.lace,.7)), foam = track(mat(0xf0cf72,.8)),
+        ko = track(K.gloss ? new THREE.MeshPhysicalMaterial({ color:K.over, roughness:.14, clearcoat:1, clearcoatRoughness:.05 }) : mat(K.over,.45)),
+        kf = track(K.gloss ? new THREE.MeshPhysicalMaterial({ color:K.flap, roughness:.14, clearcoat:1, clearcoatRoughness:.05 }) : mat(K.flap,.45)),
+        dark = track(mat(0x0a0808,.25)), lip = track(mat(0x6b3b32,.6)), white = track(mat(0xffffff,.2,0,{emissive:0xffffff,emissiveIntensity:.6}));
+
+  const root = new THREE.Group(); root.rotation.y = .09; scene.add(root);
+  const hips = new THREE.Group(); hips.position.set(0,.92,0); root.add(hips);
+  mesh(new THREE.CapsuleGeometry(.15,.06,8,20), shorts, hips, [0,0,0]).scale.set(1.08,1,.78);
+  // legs (static stance, slight weight on right leg)
+  const leg = (s, kneeZ) => {
+    const H = V().set(s*.088,.9,0), K2 = V().set(s*.1,.5,kneeZ), A = V().set(s*.105,.13,0);
+    const th = mesh(new THREE.CapsuleGeometry(.064, H.distanceTo(K2), 8, 18), skin, root); segment(th,H,K2);
+    const sEnd = H.clone().lerp(K2,.6);
+    const sh = mesh(new THREE.CapsuleGeometry(.083, H.distanceTo(sEnd), 8, 18), shorts, root); segment(sh,H,sEnd);
+    const cf = mesh(new THREE.CylinderGeometry(.086,.088,.03,22), shorts, root); cf.position.copy(sEnd); cf.quaternion.copy(sh.quaternion);
+    const sn = mesh(new THREE.CapsuleGeometry(.054, K2.distanceTo(A), 8, 18), skin, root); segment(sn,K2,A);
+    const sTop = A.clone().lerp(K2,.3), sBot = A.clone().setY(.15);
+    const so = mesh(new THREE.CapsuleGeometry(.059, sTop.distanceTo(sBot), 6, 16), sock, root); segment(so,sBot,sTop);
+    // Jordan 1 High-style sneaker, panels from the reference photo (no logos)
+    const f = new THREE.Group(); f.position.set(s*.108,0,.035); f.rotation.y = -s*.12; root.add(f);
+    const rb = (w,h,d,m,p,r=[0,0,0],rad=.012) => mesh(new RoundedBoxGeometry(w,h,d,3,rad), m, f, p, r);
+    rb(.122,.014,.29, ks, [0,.008,0], [0,0,0], .006);           // red outsole
+    rb(.118,.027,.282, kmid, [0,.028,0], [0,0,0], .01);         // off-white midsole
+    rb(.11,.086,.27, kb, [0,.08,0], [0,0,0], .035);             // white leather base
+    rb(.114,.048,.085, ko, [0,.064,.095], [0,0,0], .022);       // toe cap
+    rb(.116,.036,.2, ko, [0,.06,.03], [0,0,0], .014);           // mudguard band along the side
+    rb(.118,.105,.088, ko, [0,.093,-.093], [0,0,0], .026);      // heel counter
+    [-1,1].forEach(q=>rb(.016,.03,.15, ko, [q*.031,.118,.033], [-.38,0,0], .007)); // eyestays
+    mesh(new THREE.CylinderGeometry(.064,.066,.09,28), kc, f, [0,.155,-.045]);   // white ankle collar
+    mesh(new THREE.CylinderGeometry(.0675,.0675,.055,28,1,true,Math.PI*.15,Math.PI*1.7), kf, f, [0,.17,-.045]); // red ankle flap
+    mesh(new THREE.TorusGeometry(.062,.011,8,28), kc, f, [0,.2,-.045], [Math.PI/2,0,0]);
+    rb(.046,.026,.15, kb, [0,.122,.035], [-.38,0,0], .011);     // tongue
+    rb(.03,.012,.02, foam, [0,.2,.0], [-.2,0,0], .005);          // exposed tongue foam
+    for(let k=0;k<5;k++) mesh(new THREE.BoxGeometry(.05,.006,.009), kl, f, [0,.106+k*.017,.088-k*.031], [-.38,0,0]);
+  };
+  leg(-1,.0); leg(1,.035);
+
+  const spine = new THREE.Group(); spine.position.y = .08; hips.add(spine);
+  const torso = mesh(new THREE.CapsuleGeometry(.17,.25,8,24), top, spine, [0,.2,0]); torso.scale.set(1.02,1,.7);
+  const chest = new THREE.Group(); chest.position.y = .22; spine.add(chest);
+  const shL = new THREE.Group(); shL.position.set(.19,.12,0); chest.add(shL);
+  const shR = new THREE.Group(); shR.position.set(-.19,.12,0); chest.add(shR);
+  mesh(new THREE.SphereGeometry(.074,20,14), top, shL); mesh(new THREE.SphereGeometry(.074,20,14), top, shR);
+  const neck = new THREE.Group(); neck.position.set(0,.19,.0); chest.add(neck);
+  mesh(new THREE.CapsuleGeometry(.05,.06,6,16), skin, neck, [0,.03,0]);
+  mesh(new THREE.TorusGeometry(.062,.014,8,24), top, neck, [0,-.005,0], [Math.PI/2,0,0]);
+
+  const head = new THREE.Group(); head.position.set(0,.15,.01); neck.add(head);
+  mesh(new THREE.SphereGeometry(.125,40,28), skin, head).scale.set(.92,1.08,.98);
+  mesh(new THREE.SphereGeometry(.07,24,16), skin, head, [0,-.06,.03]).scale.set(1.15,.8,1); // jaw
+  [-1,1].forEach(s=>mesh(new THREE.SphereGeometry(.03,14,12), skin, head, [s*.116,0,0]).scale.set(.5,1,.8));
+  const eyes = [];
+  [-1,1].forEach(s=>{
+    const e = new THREE.Group(); e.position.set(s*.042,.012,.112); head.add(e);
+    mesh(new THREE.SphereGeometry(.0145,16,12), dark, e).castShadow=false;
+    mesh(new THREE.SphereGeometry(.0042,8,8), white, e, [.004,.005,.012]).castShadow=false;
+    eyes.push(e);
+    mesh(new THREE.CapsuleGeometry(.0085,.032,4,8), hair, head, [s*.046,.049,.114], [0,0,Math.PI/2 - s*.1]);
+  });
+  mesh(new THREE.SphereGeometry(.019,16,12), skin, head, [0,-.018,.123]).scale.set(.85,1,1);
+  mesh(new THREE.TorusGeometry(.026,.0036,8,24,Math.PI), lip, head, [0,-.046,.115], [0,0,Math.PI]);
+  const teeth = mesh(new THREE.CircleGeometry(.024,24,Math.PI,Math.PI), track(mat(0xf7f3ea,.3)), head, [0,-.047,.1175]); teeth.castShadow=false;
+
+  // hair
+  const cap = mesh(new THREE.SphereGeometry(.132,40,20,0,Math.PI*2,0,Math.PI*.55), hair, head, [0,.012,-.006], [-.28,0,0]);
+  cap.scale.set(.95,1.08,1.02);
+  if(look.style==='short'){
+    mesh(new RoundedBoxGeometry(.17,.03,.05,3,.014), hair, head, [0,.098,.078], [.5,0,0]);
+  } else if(look.style==='curly'){
+    let seed = 7; const rnd = () => (seed = (seed*16807)%2147483647)/2147483647;
+    for(let k=0;k<46;k++){
+      const th = rnd()*Math.PI*2, ph = Math.acos(1 - rnd()*.95);
+      const x = Math.sin(ph)*Math.cos(th), y = Math.cos(ph), z = Math.sin(ph)*Math.sin(th);
+      if(y < .35 && z < .2 && Math.abs(x) > .6) continue; // keep the sides short
+      const r = .128 + (y>.6 ? .03 : .015) + rnd()*.012;
+      mesh(new THREE.SphereGeometry(.03 + rnd()*.012,12,10), hair, head, [x*r*.95, .02 + y*r*1.12 + (z>0?.008:0), z*r + .008]);
+    }
+    mesh(new THREE.SphereGeometry(.03,12,10), hair, head, [-.03,.11,.1]); mesh(new THREE.SphereGeometry(.027,12,10), hair, head, [.025,.112,.102]);
+  } else if(look.style==='textured'){
+    const pts = [[0,.13,.02],[.05,.125,.04],[-.05,.125,.04],[.03,.12,.075],[-.03,.12,.075],[0,.115,.09],[.075,.11,0],[-.075,.11,0],[.02,.135,-.03],[-.03,.13,-.02],[.06,.1,.07],[-.06,.1,.07]];
+    pts.forEach(p=>mesh(new THREE.SphereGeometry(.036,14,10), hair, head, p));
+  } else {
+    const sw = mesh(new THREE.CapsuleGeometry(.045,.12,8,16), hair, head, [-.01,.125,.04], [Math.PI/2.3,.0,-.5]); sw.scale.set(1.25,1,.8);
+    mesh(new THREE.SphereGeometry(.05,16,12), hair, head, [.05,.115,.06]);
+  }
+  // beard
+  if(look.beard!=='none'){
+    const full = look.beard==='full';
+    const bm = full ? hair : track(new THREE.MeshStandardMaterial({ color:look.hair, roughness:.9, transparent:true, opacity: look.beard==='light' ? .2 : .42 }));
+    const b = mesh(new THREE.SphereGeometry(full?.128:.1265,36,20,.37,2.4,Math.PI*.52,Math.PI*.42), bm, head, [0,-.004,.004]);
+    b.scale.set(.93,1.08,.99); b.castShadow = full;
+    const j = mesh(new THREE.SphereGeometry(full?.073:.0712,24,16,.37,2.4,Math.PI*.3,Math.PI*.7), bm, head, [0,-.06,.03]); j.scale.set(1.15,.8,1);
+    mesh(new THREE.CapsuleGeometry(full?.008:.006,.034,4,8), bm, head, [0,-.038,.122], [0,0,Math.PI/2]);
+  }
+  if(look.glasses){
+    const g = track(mat(0x111111,.3,.2));
+    [-1,1].forEach(s=>mesh(new THREE.TorusGeometry(.028,.004,8,24), g, head, [s*.042,.012,.13]));
+    mesh(new THREE.CapsuleGeometry(.003,.02,4,6), g, head, [0,.018,.132], [0,0,Math.PI/2]);
+    [-1,1].forEach(s=>mesh(new THREE.CapsuleGeometry(.003,.1,4,6), g, head, [s*.104,.015,.08], [Math.PI/2,0,0]));
+  }
+
+  // arms (placed in world space by IK every frame)
+  const A = .29, B = .27;
+  const arm = () => ({ sl: mesh(new THREE.CapsuleGeometry(.068,.1,8,18), top, scene), up: mesh(new THREE.CapsuleGeometry(.05,A,8,18), skin, scene), fo: mesh(new THREE.CapsuleGeometry(.045,B,8,18), skin, scene), el: mesh(new THREE.SphereGeometry(.05,14,10), skin, scene) });
+  const armL = arm(), armR = arm();
+  // hands (children of the DSLR)
+  const handR = mesh(new RoundedBoxGeometry(.04,.095,.075,4,.018), skin, dslr, [-.098,-.006,.014]);
+  const thumbR = mesh(new THREE.CapsuleGeometry(.011,.03,4,8), skin, dslr, [-.07,.03,-.045], [.3,0,-.4]);
+  const handL = mesh(new RoundedBoxGeometry(.078,.03,.09,4,.014), skin, handPivotL, [.008,-.05,0]);
+  const thumbL = mesh(new THREE.CapsuleGeometry(.01,.03,4,8), skin, handPivotL, [.042,-.026,.01], [.2,0,.9]);
+  const idx = mesh(new THREE.CapsuleGeometry(.0095,.034,4,8), skin, finger, [0,0,0], [Math.PI/2,0,0]);
+  const strap = new THREE.Mesh(new THREE.BufferGeometry(), track(mat(0x141414,.9)));
+  strap.castShadow = true; scene.add(strap);
+
+  J = { root, hips, spine, chest, shL, shR, neck, head, eyes, A, B, armL, armR, strap,
+    dispose(){
+      scene.remove(root, armL.up, armL.fo, armL.el, armR.up, armR.fo, armR.el, armL.sl, armR.sl, strap);
+      dslr.remove(handR, thumbR); handPivotL.remove(handL, thumbL); finger.remove(idx);
+      [root, armL.up, armL.fo, armL.el, armR.up, armR.fo, armR.el, armL.sl, armR.sl, strap, handR, thumbR, handL, thumbL, idx].forEach(o=>o.traverse(n=>n.geometry&&n.geometry.dispose()));
+      all.forEach(m=>m.dispose());
+    }};
+}
+
+/* ---------- pose solving ---------- */
+const tmp = { S:V(), E:V(), T:V(), P:V(), d:V(), p:V() };
+function ik(S, Tg, a, b, pole, out){
+  const d = tmp.d.subVectors(Tg,S); let L = d.length(); d.normalize();
+  L = Math.min(Math.max(L, Math.abs(a-b)+1e-3), a+b-1e-3);
+  const cosA = (a*a + L*L - b*b) / (2*a*L), sinA = Math.sqrt(Math.max(0,1-cosA*cosA));
+  const p = tmp.p.subVectors(pole,S); p.addScaledVector(d, -p.dot(d)).normalize();
+  out.copy(S).addScaledVector(d, cosA*a).addScaledVector(p, sinA*a);
+  return Tg.clone().sub(S).setLength(Math.min(Tg.distanceTo(S), a+b-1e-3)).add(S); // reachable wrist
+}
+function placeArm(arm, S, Tg, pole){
+  const E = V(); const W = ik(S, Tg, J.A, J.B, pole, E);
+  segment(arm.up, S, E); segment(arm.fo, E, W); arm.el.position.copy(E);
+  segment(arm.sl, S, S.clone().lerp(E,.42)); arm.sl.position.copy(S).lerp(E,.2);
+}
+const poseA = { p:new THREE.Vector3(0,-.03,.24), q:new THREE.Quaternion().setFromEuler(new THREE.Euler(1.0,0,0)) };
+const poseB = { p:new THREE.Vector3(-.042,-.052,.19), q:new THREE.Quaternion() };
+const wA = { p:V(), q:new THREE.Quaternion() }, wB = { p:V(), q:new THREE.Quaternion() };
+function worldOf(obj, local, out){
+  obj.updateMatrixWorld(true);
+  const m = new THREE.Matrix4().compose(local.p, local.q, new THREE.Vector3(1,1,1)).premultiply(obj.matrixWorld);
+  const s = V(); m.decompose(out.p, out.q, s); return out;
+}
+let strapTick = 0;
+function updateStrap(){
+  const lugR = dslr.localToWorld(V().set(-.083,.04,-.005)), lugL = dslr.localToWorld(V().set(.083,.04,-.005));
+  const nk = J.neck.localToWorld(V().set(0,.02,0)), fw = J.chest.localToWorld(V().set(0,0,1)).sub(J.chest.localToWorld(V()));
+  const nR = J.neck.localToWorld(V().set(-.075,.0,-.01)), nL = J.neck.localToWorld(V().set(.075,.0,-.01)), bk = J.neck.localToWorld(V().set(0,.01,-.07));
+  const mR = lugR.clone().lerp(nR,.5).addScaledVector(fw,.07), mL = lugL.clone().lerp(nL,.5).addScaledVector(fw,.07);
+  const curve = new THREE.CatmullRomCurve3([lugR,mR,nR,bk,nL,mL,lugL]);
+  const g = new THREE.TubeGeometry(curve, 48, .006, 5, false);
+  J.strap.geometry.dispose(); J.strap.geometry = g;
+}
+
+/* =========================================================
+   TIMELINE
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const hud = { phase:$('phase'), pct:$('pct'), bar:$('barI'), brk:$('brk'), af:$('af'), lt:$('lt'), flash:$('flash'), blk:$('blk') };
+const hero = $('hero'), heroIn = hero.querySelector('.in'), loader = $('loader');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let S; // run state
+let netDur = 0.9, timeScale = 1, sound = false, actx = null;
+const pointer = { x:0, y:0 };
+
+function reset(){
+  S = { t:0, load:0, shown:0, loaded:false, lockAt:null, clickAt:null, revealed:false, done:false, phaseTxt:'', stalls:[Math.random()*.3+.25, Math.random()*.25+.6] };
+  hero.style.visibility='hidden'; hero.style.clipPath=''; heroIn.style.transform=''; hero.style.opacity='';
+  loader.style.display=''; hud.flash.style.opacity=0; hud.blk.style.opacity=0;
+  hud.brk.classList.remove('lock'); hud.brk.style.opacity=0; hud.af.textContent='AF · searching';
+  cam.position.copy(CAM_HOME); cam.fov = 30; cam.updateProjectionMatrix();
+  focusRing.rotation.z = 0; front.position.z = .072; finger.position.y = .068; M.flash.emissiveIntensity = 0;
+  if(!running){ running = true; last = performance.now(); requestAnimationFrame(frame); }
+}
+function setPhase(txt){ if(S.phaseTxt!==txt){ S.phaseTxt = txt; hud.phase.style.opacity=0; setTimeout(()=>{ hud.phase.textContent = txt; hud.phase.style.opacity=1; },180); } }
+
+// simulated network: eased progress with two short stalls, then 100% at netDur
+function simLoad(t){
+  const x = clamp01(t/netDur); if(x>=1) return 1;
+  let y = 1-Math.pow(1-x,1.7);
+  S.stalls.forEach(s=>{ if(x>s && x<s+.09) y = Math.min(y, 1-Math.pow(1-s,1.7)); });
+  return Math.min(y,.97);
+}
+
+function shutterSound(){
+  if(!sound || !actx) return;
+  const burst = (at, f, g) => {
+    const b = actx.createBuffer(1, actx.sampleRate*.04, actx.sampleRate), d = b.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i] = (Math.random()*2-1) * Math.pow(1-i/d.length, 3);
+    const s = actx.createBufferSource(); s.buffer = b;
+    const bp = actx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=f; bp.Q.value=.9;
+    const gn = actx.createGain(); gn.gain.value=g;
+    s.connect(bp).connect(gn).connect(actx.destination); s.start(actx.currentTime+at);
+  };
+  burst(0, 2400, .9); burst(.085, 1500, .7);
+}
+
+const proj = V(), lensFront = V(), lensFwd = V(), camFrom = V(), lookFrom = V(), lookNow = V();
+let running = false, last = 0;
+
+function frame(now){
+  const realDt = Math.min(.05,(now-last)/1000); last = now;
+  const dt = realDt*timeScale; S.t += dt; const t = S.t;
+  const w = innerWidth, h = innerHeight;
+
+  // ---- load progress ----
+  if(!S.loaded){ S.load = simLoad(t); if(S.load>=1) S.loaded = true; }
+  S.shown += ((S.loaded?1:S.load) - S.shown) * Math.min(1, dt*7);
+  const pctV = Math.round(S.shown*100);
+  hud.pct.textContent = String(pctV).padStart(3,'0'); hud.bar.style.width = (S.shown*100)+'%';
+
+  // ---- lights up ----
+  const lu = eout(clamp01(t/T.lightsUp));
+  key.intensity = 3.1*lu; rim.intensity = 1.5*lu; fill.intensity = .35*lu; hemi.intensity = .08 + .25*lu;
+
+  // ---- decide lock / click ----
+  if(S.loaded && S.lockAt===null && t >= T.minClick - T.lock) S.lockAt = Math.max(t, T.raise[0]+T.raise[1]);
+  if(S.lockAt!==null && S.clickAt===null && t >= S.lockAt + T.lock) { S.clickAt = t; }
+
+  // ---- body pose ----
+  const breath = Math.sin(t*2.1);
+  const raise = eio(clamp01((t - T.raise[0]) / T.raise[1]));
+  const lookUp = eio(clamp01((t - T.lookUp[0]) / (T.lookUp[1]-T.lookUp[0])));
+  const focusing = t > T.raise[0]+T.raise[1]*.8 && S.clickAt===null;
+  J.hips.position.x = Math.sin(t*.9)*.006;
+  J.spine.rotation.x = lerp(.02,.07,raise) + breath*.006;
+  J.spine.rotation.z = Math.sin(t*.9)*.01;
+  J.chest.scale.setScalar(1 + breath*.006);
+  const headX = lerp(lerp(.5, .02, lookUp), .1, raise), headZ = lerp(0,-.07,raise);
+  J.neck.rotation.x = headX*.35; J.head.rotation.x = headX*.65; J.head.rotation.z = headZ;
+  J.head.rotation.y = lerp(Math.sin(t*.7)*.08*(1-lookUp), 0, raise);
+  // left eye closes while looking through the viewfinder; blink otherwise
+  const blink = (t%3.4 > 3.25) ? .15 : 1;
+  J.eyes[1].scale.y = lerp(blink, .12, raise); J.eyes[0].scale.y = raise>.5 ? 1 : blink;
+
+  // ---- focus hunting ----
+  let hunt = 0;
+  if(focusing){ hunt = Math.sin(t*3.1)*.5 + Math.sin(t*7.3)*.2; focusRing.rotation.z += dt*(1.4 + Math.sin(t*1.7)*1.2); }
+  handPivotL.rotation.z = focusing ? Math.sin(t*3.1)*.22 : handPivotL.rotation.z*.9;
+  front.position.z = .072 + (focusing ? (Math.sin(t*1.3)*.5+.5)*.012 : 0);
+
+  // ---- camera transform: blend chest pose → eye pose ----
+  worldOf(J.chest, poseA, wA); worldOf(J.head, poseB, wB);
+  dslr.position.lerpVectors(wA.p, wB.p, raise);
+  dslr.quaternion.slerpQuaternions(wA.q, wB.q, raise);
+  if(focusing){ dslr.rotateY(hunt*.012); dslr.rotateX(Math.sin(t*2.3)*.006); }
+  dslr.updateMatrixWorld(true);
+
+  // ---- click ----
+  let flashK = 0;
+  if(S.clickAt!==null){
+    const c = t - S.clickAt;
+    const press = c < T.press ? Math.sin(c/T.press*Math.PI) : 0;
+    finger.position.y = .068 - press*.007;
+    flashK = c >= T.press*.5 ? Math.exp(-(c-T.press*.5)*9) : 0;
+    if(!S.flashed && c >= T.press*.5){ S.flashed = true; shutterSound(); }
+    hud.blk.style.opacity = (c>T.press*.5 && c<T.press*.5+.07) ? .55 : 0;
+  }
+  M.flash.emissiveIntensity = flashK*12;
+  flashLight.intensity = flashK*9;
+  flashLight.position.copy(dslr.localToWorld(V().set(0,.09,.08)));
+  hud.flash.style.opacity = flashK*.92;
+
+  // ---- arms + strap ----
+  J.root.updateMatrixWorld(true);
+  const sR = J.shR.getWorldPosition(V()), sL = J.shL.getWorldPosition(V());
+  const wristR = dslr.localToWorld(V().set(-.105,-.05,-.01));
+  const wristL = handPivotL.localToWorld(V().set(.03,-.062,-.04));
+  const poleR = sR.clone().add(V().set(-.6,-1,-.2)), poleL = sL.clone().add(V().set(.25,-1,.15));
+  placeArm(J.armR, sR, wristR, poleR); placeArm(J.armL, sL, wristL, poleL);
+  if((strapTick++ & 1)===0) updateStrap();
+
+  // ---- viewer camera ----
+  const px = pointer.x*.12, py = pointer.y*.06;
+  let fov = 30;
+  if(S.clickAt===null || t - S.clickAt < T.dollyDelay){
+    cam.position.set(CAM_HOME.x + px, CAM_HOME.y + py, CAM_HOME.z);
+    lookNow.copy(LOOK_HOME).lerp(dslr.position, raise*.2);
+    cam.lookAt(lookNow);
+    camFrom.copy(cam.position); lookFrom.copy(lookNow);
+  } else {
+    const d = clamp01((t - S.clickAt - T.dollyDelay) / T.dolly), e = eio(d);
+    lensFront.copy(front.localToWorld(V().set(0,0,.035)));
+    lensFwd.copy(front.localToWorld(V().set(0,0,1))).sub(front.localToWorld(V())).normalize();
+    const target = lensFront.clone().addScaledVector(lensFwd, .055);
+    if(reduced){ cam.position.copy(camFrom); cam.lookAt(lookFrom); }
+    else { cam.position.lerpVectors(camFrom, target, e); lookNow.lerpVectors(lookFrom, lensFront, Math.min(1,e*1.6)); cam.lookAt(lookNow); fov = lerp(30, 24, e); }
+    // ---- iris reveal ----
+    if(d >= T.irisAt && !S.revealed){ S.revealed = true; S.irisT = t; hero.style.visibility='visible'; }
+    if(S.revealed){
+      const k = clamp01((t - S.irisT) / T.iris);
+      proj.copy(lensFront).project(cam);
+      const cx = (proj.x*.5+.5)*w, cy = (-proj.y*.5+.5)*h;
+      if(reduced){ hero.style.opacity = k; hero.style.clipPath = ''; }
+      else {
+        const far = Math.hypot(Math.max(cx,w-cx), Math.max(cy,h-cy)) / Math.cos(Math.PI/6) + 4;
+        const r = far * eoutX(k), rot = -Math.PI/6 + k*Math.PI/3;
+        let pts = []; for(let i=0;i<6;i++){ const a = rot + i*Math.PI/3; pts.push(`${(cx+Math.cos(a)*r).toFixed(1)}px ${(cy+Math.sin(a)*r).toFixed(1)}px`); }
+        hero.style.clipPath = `polygon(${pts.join(',')})`;
+        heroIn.style.transform = `scale(${lerp(1.12,1,eout(k))})`;
+      }
+      if(k>=1){ S.done = true; }
+    }
+  }
+  if(cam.fov !== fov){ cam.fov = fov; cam.updateProjectionMatrix(); }
+
+  // ---- HUD: phase text + focus brackets ----
+  if(S.clickAt!==null) setPhase('Click.');
+  else if(S.lockAt!==null) setPhase('Hold still');
+  else if(t >= T.raise[0]+T.raise[1]) setPhase(t > 5 ? 'Waiting for the light' : 'Finding focus');
+  else if(t >= T.raise[0]) setPhase('Raising the camera');
+  else setPhase('Setting up the shot');
+  hud.lt.textContent = S.loaded ? 'Loaded' : 'Loading';
+  const aim = raise > .2 ? lens.localToWorld(V().set(0,0,.09)) : J.head.localToWorld(V());
+  proj.copy(aim).project(cam);
+  const bx = (proj.x*.5+.5)*w, by = (-proj.y*.5+.5)*h;
+  const locked = S.lockAt!==null;
+  const sz = (locked ? 96 : 120 + hunt*14) * Math.min(1, Math.max(.7, h/900));
+  hud.brk.style.width = hud.brk.style.height = sz+'px';
+  hud.brk.style.left = bx+'px'; hud.brk.style.top = by+'px';
+  hud.brk.style.opacity = (t>T.lightsUp*.8 && S.clickAt===null) ? 1 : 0;
+  hud.brk.classList.toggle('lock', locked);
+  hud.af.textContent = locked ? 'AF · locked' : 'AF · searching';
+
+  renderer.render(scene, cam);
+  if(S.done){ loader.style.display='none'; hero.style.clipPath=''; heroIn.style.transform=''; running = false; return; }
+  requestAnimationFrame(frame);
+}
+
+function resize(){ renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth/innerHeight;
+  // pull back on narrow screens so he stays in frame
+  CAM_HOME.z = cam.aspect < .8 ? 6.2 : 4.5; cam.updateProjectionMatrix(); }
+addEventListener('resize', resize);
+addEventListener('pointermove', e => { pointer.x = e.clientX/innerWidth*2-1; pointer.y = -(e.clientY/innerHeight*2-1); });
+
+/* ---------- skip: jump to the click once loaded ---------- */
+function skip(){ if(!S || S.clickAt!==null) return; S.load = 1; S.loaded = true; S.t = Math.max(S.t, T.raise[0]+T.raise[1]); S.lockAt = S.t - T.lock + .05; }
+$('skip').onclick = skip;
+addEventListener('keydown', e => { if(e.key==='Escape') skip(); });
+
+/* ---------- hero placeholder frames ---------- */
+['sA','sB'].forEach((id,j)=>{ const el=$(id); for(let i=0;i<12;i++){ const h1=(i*37+j*90)%360; const f=document.createElement('i'); f.style.background=`linear-gradient(${135+i*20}deg,hsl(${h1} 18% 22%),hsl(${(h1+40)%360} 22% 10%))`; el.appendChild(f);} });
+
+/* ---------- controls ---------- */
+const seg = (id, key, cast=v=>v) => { const box=$(id); [...box.children].forEach(b=>{ b.classList.toggle('on', String(look[key])===b.dataset.v); b.onclick=()=>{ look[key]=cast(b.dataset.v); [...box.children].forEach(x=>x.classList.toggle('on',x===b)); buildJainam(); if(!running) reset(); }; }); };
+const swatches = (id, list, key) => { const box=$(id); list.forEach(c=>{ const b=document.createElement('button'); b.className='sw'+(look[key]===c?' on':''); b.style.background=c; b.onclick=()=>{ look[key]=c; [...box.children].forEach(x=>x.classList.toggle('on',x===b)); buildJainam(); if(!running) reset(); }; box.appendChild(b); }); };
+swatches('skin', SKINS, 'skin'); swatches('top', TOPS, 'top'); swatches('shorts', SHORTS, 'shorts');
+seg('hair','style'); seg('kicks','kicks'); seg('beard','beard'); seg('glasses','glasses', Number);
+[...$('net').children].forEach(b=>b.onclick=()=>{ netDur=+b.dataset.v; [...$('net').children].forEach(x=>x.classList.toggle('on',x===b)); reset(); });
+$('slow').onclick = e => { timeScale = timeScale===1 ? .35 : 1; e.target.classList.toggle('on', timeScale!==1); };
+$('snd').onclick = e => { sound = !sound; e.target.classList.toggle('on', sound); if(sound && !actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(_){} } };
+$('replay').onclick = reset;
+$('devH').onclick = () => { $('dev').classList.toggle('min'); $('devT').textContent = $('dev').classList.contains('min') ? '+' : '–'; };
+
+buildJainam(); resize(); reset(); window.__introOk = true;
+</script>
+<script>setTimeout(()=>{ if(!window.__introOk) document.getElementById('err').style.display='block'; }, 8000);</script>
+</body>
+</html>

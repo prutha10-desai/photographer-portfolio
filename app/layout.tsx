@@ -1,22 +1,41 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Cormorant_Garamond } from "next/font/google";
+import { Cormorant_Garamond, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { SiteNav } from "@/components/SiteNav";
+import { ShutterIntro } from "@/components/intro/ShutterIntro";
+import { INTRO_BOOT_SCRIPT } from "@/lib/intro/gate";
 import "./globals.css";
 import "@/styles/salon.css";
 import "@/styles/modal.css";
 import "@/styles/exhibition.css";
 import "@/styles/hero.css";
 import "@/styles/stage.css";
-import "@/styles/darkroom.css";
+import "@/styles/info.css";
 
 const serif = Cormorant_Garamond({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["300", "400", "500", "600"],
   style: ["normal", "italic"],
   variable: "--serif",
   display: "swap",
   fallback: ["EB Garamond", "Garamond", "Times New Roman", "serif"],
+});
+
+// The intro HUD's fonts. Not preloaded: they only download when the intro actually shows.
+const introSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-intro-serif",
+  display: "swap",
+  preload: false,
+});
+const introMono = Geist_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-intro-mono",
+  display: "swap",
+  preload: false,
 });
 
 const TITLE = "Jainam Bhavsar — Photographer & Video Editor";
@@ -41,11 +60,19 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    // suppressHydrationWarning: the boot script on the home page may add data-entered before React loads
-    <html lang="en" className={serif.variable} suppressHydrationWarning>
+    // suppressHydrationWarning: boot scripts add data-intro (and data-entered on the home page) before React loads
+    <html lang="en" className={`${serif.variable} ${introSerif.variable} ${introMono.variable}`} suppressHydrationWarning>
+      <head>
+        {/* decides before first paint whether the first-visit intro shows */}
+        <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
+      </head>
       <body>
-        <SiteNav />
-        {children}
+        <ShutterIntro />
+        {/* the intro makes this inert while it covers the page */}
+        <div id="site">
+          <SiteNav />
+          {children}
+        </div>
       </body>
     </html>
   );
