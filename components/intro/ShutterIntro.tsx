@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { INTRO_DONE_EVENT, INTRO_SEEN_KEY } from "@/lib/intro/gate";
+import { INTRO_DONE_EVENT } from "@/lib/intro/gate";
 import { createLoadProgress } from "@/lib/intro/loadProgress";
 import type { IntroScene } from "@/lib/intro/scene";
 import "./intro.css";
@@ -15,7 +15,7 @@ const readMode = (): Mode => {
 };
 
 /**
- * First-visit "Shutter" intro (see docs/intro-reference.html). Mounted once in
+ * "Shutter" intro, played on every full page load (see docs/intro-reference.html). Mounted once in
  * the root layout as the first child of <body>; the markup is server-rendered
  * so the dark shell and HUD are there at first paint. three.js and the scene
  * load with a dynamic import, only when the intro actually plays.
@@ -47,12 +47,6 @@ export function ShutterIntro() {
     const canvas = canvasRef.current;
     if (!shell || !canvas) return;
 
-    // written when the intro starts, so a refresh mid-intro doesn't replay it
-    try {
-      sessionStorage.setItem(INTRO_SEEN_KEY, "1");
-    } catch {
-      /* storage unavailable: it simply plays again next time */
-    }
     const site = document.getElementById("site");
     site?.setAttribute("inert", "");
 

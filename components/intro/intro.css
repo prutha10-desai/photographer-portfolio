@@ -1,4 +1,4 @@
-/* ───────────────────────── First-visit intro ─────────────────────────
+/* ───────────────────────── Page-load intro ─────────────────────────
    #intro-shell is server-rendered as the first child of <body>, so it is on
    screen at first paint; the boot script in <head> hides it before paint when
    the intro has already been seen this session. HUD/flash/blackout styles are
