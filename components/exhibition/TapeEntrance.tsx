@@ -5,6 +5,7 @@ import { VT323 } from "next/font/google";
 import type { Project } from "@/types/project";
 import { resolveMediaUrl } from "@/lib/media";
 import { MediaImage } from "../Media";
+import { INTRO_DONE_EVENT, introPending } from "@/lib/intro/gate";
 
 /**
  * Videos entrance, "Tape Rewind": the films play behind the title like a VHS
@@ -41,9 +42,15 @@ interface Props {
   films: Project[];
   /** Scrolls to the first film. Leave out to hide ENTER (nothing to show yet). */
   onEnter?: () => void;
+  /**
+   * Set by the Film Reel, where the entrance never leaves the DOM: false pauses
+   * the timers, clip and band, true resumes where it stopped. Left out, an
+   * IntersectionObserver decides.
+   */
+  active?: boolean;
 }
 
-export function TapeEntrance({ eyebrow, title, subtitle, films, onEnter }: Props) {
+export function TapeEntrance({ eyebrow, title, subtitle, films, onEnter, active }: Props) {
   const root = useRef<HTMLDivElement | null>(null);
   const layers = useRef<(HTMLDivElement | null)[]>([]);
   const videos = useRef<(HTMLVideoElement | null)[]>([]);
@@ -53,6 +60,9 @@ export function TapeEntrance({ eyebrow, title, subtitle, films, onEnter }: Props
   const tapeCat = useRef<HTMLSpanElement | null>(null);
   // preview clips are only mounted on the client, and never with Save-Data on
   const [clips, setClips] = useState(false);
+  const activeRef = useRef(active);
+  /** Set by the tape effect while it runs: tells it whether it's on screen. */
+  const setOnScreen = useRef<((on: boolean) => void) | null>(null);
 
   useEffect(() => {
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
@@ -79,7 +89,8 @@ export function TapeEntrance({ eyebrow, title, subtitle, films, onEnter }: Props
     let clipCheck = 0;
     let running = false;
     let onScreen = false;
-    let visible = !document.hidden;
+    // waits while the first-visit intro still covers the page
+    let visible = !document.hidden && !introPending();
 
     const writeCounter = () => {
       const s = Math.floor(count);
@@ -184,25 +195,44 @@ export function TapeEntrance({ eyebrow, title, subtitle, films, onEnter }: Props
     show(0);
     setPhase("play");
 
-    const io = new IntersectionObserver((entries) => {
-      onScreen = entries[entries.length - 1].isIntersecting;
+    let io: IntersectionObserver | null = null;
+    if (activeRef.current === undefined) {
+      io = new IntersectionObserver((entries) => {
+        onScreen = entries[entries.length - 1].isIntersecting;
+        sync();
+      });
+      io.observe(el);
+    } else {
+      onScreen = activeRef.current;
       sync();
-    });
-    io.observe(el);
+    }
+    setOnScreen.current = (on) => {
+      onScreen = on;
+      sync();
+    };
     const onVisibility = () => {
-      visible = !document.hidden;
+      visible = !document.hidden && !introPending();
       sync();
     };
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener(INTRO_DONE_EVENT, onVisibility);
 
     return () => {
-      io.disconnect();
+      setOnScreen.current = null;
+      io?.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener(INTRO_DONE_EVENT, onVisibility);
       onScreen = false;
       sync();
       window.clearTimeout(clipCheck);
     };
   }, [films, clips]);
+
+  // the reel says whether this wall is the current one
+  useEffect(() => {
+    activeRef.current = active;
+    if (active !== undefined) setOnScreen.current?.(active);
+  }, [active]);
 
   const rise = (i: number) => ({ "--i": i }) as CSSProperties;
   const n = films.length;
@@ -253,13 +283,13 @@ export function TapeEntrance({ eyebrow, title, subtitle, films, onEnter }: Props
       <div className="te__vignette" aria-hidden="true" />
 
       <div className="te__text">
-        <p className="smallcaps te__eyebrow te__rise" style={rise(0)}>
+        <p className="smallcaps te__eyebrow te__rise" style={rise(0)} data-ln="">
           {eyebrow}
         </p>
-        <h1 className="te__title te__rise" style={rise(1)}>
+        <h1 className="te__title te__rise" style={rise(1)} data-ln="">
           {title}
         </h1>
-        <p className="entrance__line te__line te__rise" style={rise(2)}>
+        <p className="entrance__line te__line te__rise" style={rise(2)} data-ln="">
           {subtitle}
         </p>
         {onEnter && (
@@ -269,6 +299,8 @@ export function TapeEntrance({ eyebrow, title, subtitle, films, onEnter }: Props
             style={rise(3)}
             onClick={onEnter}
             data-entrance-enter=""
+            data-wall-focus=""
+            data-ln=""
           >
             Enter
             <span className="entrance__stem" aria-hidden="true" />

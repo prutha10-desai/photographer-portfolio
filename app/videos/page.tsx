@@ -6,5 +6,5 @@ export const metadata: Metadata = { title: "Videos" };
 
 export default async function VideosPage() {
   const projects = await projectService.getProjectsByType("video");
-  return <ExhibitionView type="video" projects={projects} />;
+  return <ExhibitionView type="video" projects={projects} transition="reel" />;
 }

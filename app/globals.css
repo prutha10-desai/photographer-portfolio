@@ -1,7 +1,7 @@
 /* ───────────────────────── Tokens (dark only) ───────────────────────── */
 :root{
   --bg:#0B0B0B; --ink:#F2EEE6; --muted:#9a968f; --hair:rgba(242,238,230,.16);
-  --strip:#161513; --rec:#FF4D3D;
+  --strip:#161513; --rec:#FF4D3D; --focus:#8fd694;
   --modal-frame:#0B0B0B; --modal-bg:#121211; --modal-ink:#F2EEE6;
   --xs:10.5px; --track:.2em;
   --ease:cubic-bezier(.22,.61,.36,1); --ease-out:cubic-bezier(.16,1,.3,1);

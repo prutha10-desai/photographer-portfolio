@@ -7,17 +7,24 @@ interface Props {
   scroller: RefObject<HTMLElement | null>;
   /** Hide while a modal or the Index covers the page. */
   hidden?: boolean;
+  /**
+   * Film Reel mode: there is no scroll to watch, so the reel says when to show
+   * the button (`shown`) and walks back itself (`onTop`, which also focuses ENTER).
+   */
+  shown?: boolean;
+  onTop?: () => void;
 }
 
 const SHOW_AFTER = 120;
 
 /** Round button that walks back to the entrance wall and focuses its ENTER. */
-export function BackToTop({ scroller, hidden = false }: Props) {
+export function BackToTop({ scroller, hidden = false, shown, onTop }: Props) {
   const [scrolled, setScrolled] = useState(false);
+  const external = shown !== undefined;
 
   useEffect(() => {
     const s = scroller.current;
-    if (!s) return;
+    if (!s || external) return;
     let raf = 0;
     const check = () => {
       raf = 0;
@@ -32,11 +39,15 @@ export function BackToTop({ scroller, hidden = false }: Props) {
       s.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(raf);
     };
-  }, [scroller]);
+  }, [scroller, external]);
 
-  const visible = scrolled && !hidden;
+  const visible = (external ? shown : scrolled) && !hidden;
 
   const toTop = () => {
+    if (onTop) {
+      onTop();
+      return;
+    }
     const s = scroller.current;
     if (!s) return;
     const focusEnter = () => {

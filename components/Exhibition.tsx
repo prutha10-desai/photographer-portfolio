@@ -8,7 +8,14 @@ import { MediaImage } from "./Media";
 import { FocusEntrance } from "./exhibition/FocusEntrance";
 import { TapeEntrance } from "./exhibition/TapeEntrance";
 import { BackToTop } from "./exhibition/BackToTop";
+import { ReelRail, type RailMark } from "./exhibition/ReelRail";
+import { useReel } from "./exhibition/useReel";
+import { useRack } from "./exhibition/useRack";
+import { useWallPager } from "./exhibition/useWallPager";
+import { FocusScale } from "./exhibition/FocusScale";
 import Link from "next/link";
+import Image from "next/image";
+import { isRemoteMedia, resolveMediaUrl } from "@/lib/media";
 
 /**
  * A quiet gallery walk: one work per full-screen "wall", snapping vertically.
@@ -116,15 +123,58 @@ interface Props {
   onOpen: (project: Project, startIndex?: number) => void;
   /** Set by the Index: jump straight to the wall with this key (`n` makes repeat clicks count). */
   jump?: { key: string; n: number } | null;
+  /**
+   * "snap": native scroll-snap (default). "reel": the 3D Film Reel (Videos).
+   * "rack": the Rack Focus pull (Photography). Both of those page through
+   * the walls with useWallPager instead of scrolling.
+   */
+  transition?: "snap" | "reel" | "rack";
 }
 
-export function Exhibition({ type, projects, enabled, onOpen, jump }: Props) {
+/** Walls whose images load in paged mode: the current one and its neighbours. */
+function withNeighbours(prev: Set<number>, p: number): Set<number> {
+  if (prev.has(p - 1) && prev.has(p) && prev.has(p + 1)) return prev;
+  const next = new Set(prev);
+  next.add(p - 1);
+  next.add(p);
+  next.add(p + 1);
+  return next;
+}
+
+export function Exhibition({ type, projects, enabled, onOpen, jump, transition = "snap" }: Props) {
+  const reel = transition === "reel";
+  const rack = transition === "rack";
+  /** Reel or rack: no native scroll, one wall per gesture. */
+  const paged = reel || rack;
   const { walls, works } = useMemo(() => buildWalls(type, projects), [type, projects]);
   const scroller = useRef<HTMLDivElement | null>(null);
   const wallEls = useRef<(HTMLElement | null)[]>([]);
   const [here, setHere] = useState(0);
   const hereRef = useRef(0);
   const pending = useRef<number | null>(null);
+  const [near, setNear] = useState<Set<number>>(() => new Set([0, 1]));
+  /** Set when the next page change should move focus into the new wall. */
+  const focusNext = useRef(false);
+
+  const onPage = useCallback((p: number, fromKey: boolean) => {
+    const changed = p !== hereRef.current;
+    if (fromKey && changed) focusNext.current = true;
+    else if (!changed) focusNext.current = false;
+    hereRef.current = p;
+    setHere(p);
+    setNear((prev) => withNeighbours(prev, p));
+  }, []);
+
+  const { setup: reelSetup, markRef, dot } = useReel();
+  const { setup: rackSetup, needle, bar } = useRack();
+  const { wallRef, goTo: pageTo } = useWallPager({
+    container: scroller,
+    active: paged,
+    count: walls.length,
+    enabled,
+    onPageChange: onPage,
+    setup: rack ? rackSetup : reelSetup,
+  });
 
   // each opening starts at the top, with focus on the walk
   useEffect(() => {
@@ -134,10 +184,19 @@ export function Exhibition({ type, projects, enabled, onOpen, jump }: Props) {
     s.focus({ preventScroll: true });
   }, [type]);
 
+  // paged: a page change by keyboard (or from a button on the old wall) moves focus to the new wall
+  useEffect(() => {
+    if (!paged || !focusNext.current) return;
+    focusNext.current = false;
+    const wall = scroller.current?.querySelector<HTMLElement>(`[data-index="${here}"]`);
+    // a Room wall has no control: the wall itself takes focus
+    (wall?.querySelector<HTMLElement>("[data-wall-focus]") ?? wall)?.focus({ preventScroll: true });
+  }, [here, paged]);
+
   // which wall is in front of the visitor
   useEffect(() => {
     const root = scroller.current;
-    if (!root || typeof IntersectionObserver === "undefined") return;
+    if (paged || !root || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((e) => {
@@ -152,9 +211,9 @@ export function Exhibition({ type, projects, enabled, onOpen, jump }: Props) {
     );
     wallEls.current.forEach((el) => el && io.observe(el));
     return () => io.disconnect();
-  }, [walls]);
+  }, [walls, paged]);
 
-  const goTo = useCallback(
+  const snapTo = useCallback(
     (i: number, instant = false) => {
       const s = scroller.current;
       const target = Math.max(0, Math.min(walls.length - 1, i));
@@ -167,16 +226,28 @@ export function Exhibition({ type, projects, enabled, onOpen, jump }: Props) {
     [walls.length],
   );
 
+  /** Walk to wall `i`. `focus` moves focus into it once it's current (paged). */
+  const goTo = useCallback(
+    (i: number, focus = false) => {
+      if (!paged) return snapTo(i);
+      if (focus) focusNext.current = true;
+      pageTo(i);
+    },
+    [paged, pageTo, snapTo],
+  );
+
   // the Index asked for a particular work
   useEffect(() => {
     if (!jump) return;
     const i = walls.findIndex((w) => w.key === jump.key);
-    if (i >= 0) goTo(i, true);
-  }, [jump, walls, goTo]);
+    if (i < 0) return;
+    if (paged) pageTo(i);
+    else snapTo(i, true);
+  }, [jump, walls, paged, pageTo, snapTo]);
 
-  // keyboard walking
+  // keyboard walking (the pager handles its own keys)
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || paged) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
@@ -208,17 +279,43 @@ export function Exhibition({ type, projects, enabled, onOpen, jump }: Props) {
       }
       if (to === null) return;
       e.preventDefault();
-      goTo(to);
+      snapTo(to);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [enabled, goTo, walls.length]);
+  }, [enabled, paged, snapTo, walls.length]);
 
   const current = walls[Math.min(here, walls.length - 1)];
   const seen = current?.seen ?? 0;
   const other = type === "video" ? "/photography" : "/videos";
 
-  const renderWall = (wall: Wall): ReactNode => {
+  const railMarks = useMemo<RailMark[]>(
+    () =>
+      walls.map((w) => {
+        if (w.kind === "entrance") return { label: "In", title: "the entrance" };
+        if (w.kind === "exit") return { label: "Out", title: "the end of the reel" };
+        if (w.kind === "room") return { label: pad(w.seen + 1), title: w.project.title };
+        return { label: pad(w.num), title: w.kind === "photo" ? photoTitle(w) : w.project.title };
+      }),
+    [walls],
+  );
+
+  const announce = (() => {
+    if (!paged) return current?.place;
+    if (!current || current.kind === "entrance") return "Entrance";
+    if (current.kind === "exit") return reel ? "End of reel" : "End of the exhibition";
+    if (current.kind === "video") return `Film ${current.num} of ${works}, ${current.project.title}`;
+    if (current.kind === "room") return `Room ${roman(current.room)}, ${current.project.title}`;
+    return `Photo ${current.num} of ${works}, ${photoTitle(current)}`;
+  })();
+
+  const backToEntrance = useCallback(() => {
+    pageTo(0, () => {
+      scroller.current?.querySelector<HTMLElement>("[data-entrance-enter]")?.focus({ preventScroll: true });
+    });
+  }, [pageTo]);
+
+  const renderWall = (wall: Wall, i: number): ReactNode => {
     switch (wall.kind) {
       case "entrance": {
         if (type === "photography") {
@@ -229,7 +326,8 @@ export function Exhibition({ type, projects, enabled, onOpen, jump }: Props) {
               eyebrow={text.eyebrow}
               title={text.title}
               subtitle={text.line}
-              onEnter={works > 0 ? () => goTo(1) : undefined}
+              onEnter={works > 0 ? () => goTo(1, true) : undefined}
+              active={paged ? here === 0 : undefined}
               image={exhibitions.photography.entranceImage ?? (first?.kind === "photo" ? first.image.src : undefined)}
             />
           );
@@ -242,7 +340,8 @@ export function Exhibition({ type, projects, enabled, onOpen, jump }: Props) {
               title={text.title}
               subtitle={text.line}
               films={projects}
-              onEnter={works > 0 ? () => goTo(1) : undefined}
+              onEnter={works > 0 ? () => goTo(1, true) : undefined}
+              active={paged ? here === 0 : undefined}
             />
           );
         }
@@ -258,18 +357,20 @@ export function Exhibition({ type, projects, enabled, onOpen, jump }: Props) {
       case "room":
         return <Room wall={wall} />;
       case "video":
-        return <VideoWork wall={wall} onOpen={onOpen} />;
+        return <VideoWork wall={wall} onOpen={onOpen} load={!paged || near.has(i)} eager={paged} />;
       case "photo":
-        return <PhotoWork wall={wall} onOpen={onOpen} />;
+        return <PhotoWork wall={wall} onOpen={onOpen} load={!paged || near.has(i)} eager={paged} />;
       case "exit":
         return (
-          <div className="exit">
-            <p className="smallcaps exit__count">
+          <div className="exit" data-inner="" data-blur="0.6">
+            <p className="smallcaps exit__count" data-ln="">
               {pad(works)} / {pad(works)}
             </p>
-            <h2 className="display exit__title">{type === "video" ? "Thank you for watching." : "Thank you for visiting."}</h2>
-            <nav className="exit__links smallcaps" aria-label="Continue">
-              <button type="button" className="link" onClick={() => goTo(0)}>
+            <h2 className="display exit__title" data-ln="">
+              {type === "video" ? "Thank you for watching." : "Thank you for visiting."}
+            </h2>
+            <nav className="exit__links smallcaps" aria-label="Continue" data-ln="">
+              <button type="button" className="link" onClick={() => goTo(0, true)} data-wall-focus="">
                 Back to the entrance
               </button>
               <span aria-hidden="true">·</span>
@@ -291,23 +392,45 @@ export function Exhibition({ type, projects, enabled, onOpen, jump }: Props) {
       <div
         ref={scroller}
         className="exhibition"
+        data-transition={transition}
         tabIndex={-1}
         aria-label={type === "video" ? "Videos exhibition" : "Photography exhibition"}
       >
-        {walls.map((wall, i) => (
-          <section
-            key={wall.key}
-            ref={(el) => {
-              wallEls.current[i] = el;
-            }}
-            data-index={i}
-            className={`wall wall--${wall.kind} ${i === here ? "is-here" : ""}`}
-            aria-label={wall.place}
-          >
-            {renderWall(wall)}
-          </section>
-        ))}
+        {walls.map((wall, i) => {
+          const away = paged && i !== here;
+          return (
+            <section
+              key={wall.key}
+              ref={(el) => {
+                wallEls.current[i] = el;
+                wallRef(i)(el);
+              }}
+              data-index={i}
+              className={`wall wall--${wall.kind} ${i === here ? "is-here" : ""}`}
+              aria-label={wall.place}
+              tabIndex={paged ? -1 : undefined}
+              inert={away || undefined}
+              aria-hidden={away || undefined}
+            >
+              {renderWall(wall, i)}
+              {reel && <div className="wall__shade" aria-hidden="true" />}
+            </section>
+          );
+        })}
       </div>
+
+      {reel && (
+        <>
+          <div className="reel-fade" aria-hidden="true" />
+          <ReelRail marks={railMarks} current={here} onSelect={pageTo} markRef={markRef} dotRef={dot} />
+        </>
+      )}
+      {rack && (
+        <>
+          <div className="rack-fade" aria-hidden="true" />
+          <FocusScale trackRef={needle} />
+        </>
+      )}
 
       <div className="exh-chrome" aria-hidden="true">
         <span className="smallcaps exh-chrome__place">{current?.place}</span>
@@ -316,13 +439,22 @@ export function Exhibition({ type, projects, enabled, onOpen, jump }: Props) {
             {pad(seen)} / {pad(works)}
           </span>
           <span className="exh-chrome__bar">
-            <span style={{ transform: `scaleX(${works ? seen / works : 0})` }} />
+            {rack ? (
+              // moved every frame with the pull (useRack)
+              <span ref={bar} />
+            ) : (
+              <span style={{ transform: `scaleX(${works ? seen / works : 0})` }} />
+            )}
           </span>
         </span>
       </div>
-      <BackToTop scroller={scroller} hidden={!enabled} />
+      {paged ? (
+        <BackToTop scroller={scroller} hidden={!enabled} shown={here > 0} onTop={backToEntrance} />
+      ) : (
+        <BackToTop scroller={scroller} hidden={!enabled} />
+      )}
       <p className="sr-only" aria-live="polite">
-        {current?.place}
+        {announce}
       </p>
     </>
   );
@@ -372,20 +504,42 @@ function Room({ wall }: { wall: Extract<Wall, { kind: "room" }> }) {
     .filter(Boolean)
     .join(" · ");
   return (
-    <div className="room">
+    <div className="room" data-inner="" data-blur="0.6">
       <div className="room__head">
-        <span className="smallcaps room__no">Room {roman(wall.room)}</span>
-        <h2 className="display room__title">{p.title}</h2>
+        <span className="smallcaps room__no" data-ln="">
+          Room {roman(wall.room)}
+        </span>
+        <h2 className="display room__title" data-ln="">
+          {p.title}
+        </h2>
       </div>
       <div className="room__body">
-        {p.description && <p className="room__note">{p.description}</p>}
-        <p className="smallcaps room__meta">{meta}</p>
+        {p.description && (
+          <p className="room__note" data-ln="">
+            {p.description}
+          </p>
+        )}
+        <p className="smallcaps room__meta" data-ln="">
+          {meta}
+        </p>
       </div>
     </div>
   );
 }
 
-function VideoWork({ wall, onOpen }: { wall: Extract<Wall, { kind: "video" }>; onOpen: Props["onOpen"] }) {
+function VideoWork({
+  wall,
+  onOpen,
+  load,
+  eager,
+}: {
+  wall: Extract<Wall, { kind: "video" }>;
+  onOpen: Props["onOpen"];
+  /** False keeps the poster unrequested (reel: walls more than one step away). */
+  load: boolean;
+  /** Fetch the poster straight away (reel: the walls are never off-screen to the browser). */
+  eager: boolean;
+}) {
   const p = wall.project;
   const credits = [
     ["Client", p.client],
@@ -395,19 +549,42 @@ function VideoWork({ wall, onOpen }: { wall: Extract<Wall, { kind: "video" }>; o
 
   return (
     <div className={`hang hang--${wall.hang}`}>
-      <button type="button" className="print print--film" onClick={() => onOpen(p)} aria-label={`Play ${p.title}`}>
-        <span className="print__img">
-          <MediaImage src={p.thumbnail} alt="" seed={p.id} tone={p.placeholderColor} sizes="(max-width: 760px) 100vw, 64vw" art />
-        </span>
-        <span className="smallcaps print__cue">Play</span>
-      </button>
+      <div className="film">
+        <button
+          type="button"
+          className="print print--film"
+          onClick={() => onOpen(p)}
+          aria-label={`Play ${p.title}`}
+          data-wall-focus=""
+        >
+          <span className="print__img">
+            <MediaImage
+              key={load ? "poster" : "waiting"}
+              src={load ? p.thumbnail : undefined}
+              alt=""
+              seed={p.id}
+              tone={p.placeholderColor}
+              sizes="(max-width: 760px) 100vw, 64vw"
+              eager={eager || undefined}
+              art
+            />
+          </span>
+          <span className="smallcaps print__cue">Play</span>
+        </button>
+      </div>
       <div className="label">
-        <span className="smallcaps label__num">{pad(wall.num)}</span>
+        <span className="smallcaps label__num" data-ln="">
+          {pad(wall.num)}
+        </span>
         <div className="label__body">
-          <h2 className="label__title">{p.title}</h2>
-          <p className="smallcaps label__cat">{p.category}</p>
+          <h2 className="label__title" data-ln="">
+            {p.title}
+          </h2>
+          <p className="smallcaps label__cat" data-ln="">
+            {p.category}
+          </p>
           {credits.length > 0 && (
-            <dl className="label__rule label__credits smallcaps">
+            <dl className="label__rule label__credits smallcaps" data-ln="">
               {credits.map(([k, v]) => (
                 <div key={k}>
                   <dt>{k}</dt>
@@ -422,39 +599,94 @@ function VideoWork({ wall, onOpen }: { wall: Extract<Wall, { kind: "video" }>; o
   );
 }
 
-function PhotoWork({ wall, onOpen }: { wall: Extract<Wall, { kind: "photo" }>; onOpen: Props["onOpen"] }) {
+function PhotoWork({
+  wall,
+  onOpen,
+  load,
+  eager,
+}: {
+  wall: Extract<Wall, { kind: "photo" }>;
+  onOpen: Props["onOpen"];
+  /** False keeps the photo unrequested (paged: walls more than one step away). */
+  load: boolean;
+  /** Fetch straight away (paged: the walls are never off-screen to the browser). */
+  eager: boolean;
+}) {
   const p = wall.project;
+  const softUrl = load ? resolveMediaUrl(wall.image.src) : undefined;
   const [shape, setShape] = useState<Shape>(wall.fallback);
   const title = photoTitle(wall);
   const placeYear = [p.location, p.year].filter(Boolean).join(", ");
 
   return (
-    <div className={`hang hang--${wall.hang}`}>
-      <button
-        type="button"
-        className={`print print--${shape}`}
-        onClick={() => onOpen(p, wall.index)}
-        aria-label={`View ${title}`}
-      >
-        <span className="print__img">
-          <MediaImage
-            src={wall.image.src}
-            alt={title}
-            seed={`${p.id}-${wall.index}`}
-            tone={p.placeholderColor}
-            sizes="(max-width: 760px) 100vw, 70vw"
-            art
-            onNaturalSize={(w, h) => h > 0 && setShape(shapeFromRatio(w / h))}
-          />
-        </span>
-      </button>
+    <div className={`hang hang--${wall.hang}`} data-inner="">
+      {/* the shot carries the print's size; the lens is what blurs, so the edges soften too */}
+      <div className={`shot print--${shape}`}>
+        <div className="shot__lens" data-blur="1">
+          <button
+            type="button"
+            className="print"
+            onClick={() => onOpen(p, wall.index)}
+            aria-label={`View ${title}`}
+            data-wall-focus=""
+          >
+            <span className="print__img">
+              <MediaImage
+                key={load ? "photo" : "waiting"}
+                src={load ? wall.image.src : undefined}
+                alt={title}
+                seed={`${p.id}-${wall.index}`}
+                tone={p.placeholderColor}
+                sizes="(max-width: 760px) 100vw, 70vw"
+                eager={eager || undefined}
+                art
+                onNaturalSize={(w, h) => h > 0 && setShape(shapeFromRatio(w / h))}
+              />
+            </span>
+            {/* touch devices: a statically blurred copy, faded in instead of animating a filter */}
+            {eager && softUrl && (
+              <span className="print__soft" aria-hidden="true">
+                <Image
+                  src={softUrl}
+                  alt=""
+                  fill
+                  sizes="(max-width: 760px) 100vw, 70vw"
+                  loading="lazy"
+                  unoptimized={isRemoteMedia(softUrl)}
+                  draggable={false}
+                />
+              </span>
+            )}
+          </button>
+        </div>
+        <span className="fb tl" aria-hidden="true" />
+        <span className="fb tr" aria-hidden="true" />
+        <span className="fb bl" aria-hidden="true" />
+        <span className="fb br" aria-hidden="true" />
+      </div>
       <div className="label">
-        <span className="smallcaps label__num">{pad(wall.num)}</span>
+        <span className="smallcaps label__num" data-ln="">
+          {pad(wall.num)}
+        </span>
         <div className="label__body">
-          <h2 className="label__title">{title}</h2>
-          {wall.image.caption && <p className="label__caption">{wall.image.caption}</p>}
-          {placeYear && <p className="label__place">{placeYear}</p>}
-          {wall.image.exposure && <p className="smallcaps label__rule label__exposure">{wall.image.exposure}</p>}
+          <h2 className="label__title" data-ln="">
+            {title}
+          </h2>
+          {wall.image.caption && (
+            <p className="label__caption" data-ln="">
+              {wall.image.caption}
+            </p>
+          )}
+          {placeYear && (
+            <p className="label__place" data-ln="">
+              {placeYear}
+            </p>
+          )}
+          {wall.image.exposure && (
+            <p className="smallcaps label__rule label__exposure" data-ln="">
+              {wall.image.exposure}
+            </p>
+          )}
         </div>
       </div>
     </div>

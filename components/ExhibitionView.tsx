@@ -10,10 +10,12 @@ import { ProjectModal } from "./ProjectModal";
 interface Props {
   type: ProjectType;
   projects: Project[];
+  /** Passed through to Exhibition: "reel" on Videos, "rack" on Photography. */
+  transition?: "snap" | "reel" | "rack";
 }
 
 /** Videos or Photography exhibition, with its Index and the same project modal as the home page. */
-export function ExhibitionView({ type, projects }: Props) {
+export function ExhibitionView({ type, projects, transition }: Props) {
   const [open, setOpen] = useState<{ project: Project; index: number } | null>(null);
   const [indexOpen, setIndexOpen] = useState(false);
   const [jump, setJump] = useState<{ key: string; n: number } | null>(null);
@@ -38,7 +40,14 @@ export function ExhibitionView({ type, projects }: Props) {
   return (
     <>
       <div className="app app--exhibition is-ready" data-type={type} aria-hidden={covered ? true : undefined}>
-        <Exhibition type={type} projects={projects} enabled={!covered} onOpen={openProject} jump={jump} />
+        <Exhibition
+          type={type}
+          projects={projects}
+          enabled={!covered}
+          onOpen={openProject}
+          jump={jump}
+          transition={transition}
+        />
       </div>
 
       <ExhibitionIndex open={indexOpen} type={type} projects={projects} onClose={closeIndex} onSelect={selectFromIndex} />

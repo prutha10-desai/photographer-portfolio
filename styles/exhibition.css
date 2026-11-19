@@ -1011,3 +1011,124 @@
     transition: none;
   }
 }
+
+/* ───────────────────────── Film Reel transition (Videos) ─────────────────────────
+   Exhibition with transition="reel": no native scroll. The walls sit on a turning
+   3D reel; useReel writes transform / opacity / visibility / z-index on each wall,
+   opacity on its .wall__shade and transform / opacity on its [data-ln] lines.
+   Nothing between the container and the walls may carry transform, filter,
+   opacity or overflow:hidden, or the 3D flattens. */
+
+.exhibition[data-transition="reel"]{position:fixed;inset:0;overflow:hidden;perspective:1300px;
+  scroll-snap-type:none;overscroll-behavior:none;touch-action:none;background:var(--bg)}
+.exhibition[data-transition="reel"] > .wall{position:absolute;top:0;left:0;right:0;height:100svh;overflow:hidden;
+  scroll-snap-align:none;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  will-change:transform,opacity;background:transparent}
+/* until the engine runs, only the entrance shows */
+.exhibition[data-transition="reel"] > .wall:not(:first-child){visibility:hidden}
+
+/* darkens walls as they turn away (opacity, not filter: faster, and keeps Safari's 3D) */
+.wall__shade{position:absolute;inset:0;background:#000;pointer-events:none;opacity:0}
+
+/* label lines are moved per frame */
+.exhibition[data-transition="reel"] [data-ln]{will-change:transform,opacity}
+/* the entrance rise must not hold its transform once done, or it would override the reel */
+.exhibition[data-transition="reel"] .te__rise{animation-fill-mode:backwards}
+
+/* sprocket holes above and below each film */
+.film{position:relative;flex:none;display:block}
+.exhibition[data-transition="reel"] .film::before,
+.exhibition[data-transition="reel"] .film::after{content:"";position:absolute;left:0;right:0;height:9px;pointer-events:none;
+  background:repeating-linear-gradient(90deg,rgba(242,238,230,.45) 0 10px,transparent 10px 24px)}
+.exhibition[data-transition="reel"] .film::before{top:-18px}
+.exhibition[data-transition="reel"] .film::after{bottom:-18px}
+
+/* films never show behind the name */
+.reel-fade{position:fixed;z-index:160;top:0;left:0;right:0;height:150px;pointer-events:none;
+  background:linear-gradient(var(--bg) 30%,rgba(11,11,11,0))}
+
+/* side rail */
+.reel-rail{position:fixed;z-index:165;right:24px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:16px}
+.reel-rail__mark{display:flex;align-items:center;justify-content:flex-end;gap:10px;
+  font-size:9px;font-weight:500;letter-spacing:.2em;line-height:1;text-transform:none;
+  color:rgba(242,238,230,.35);transition:color .4s var(--ease)}
+.reel-rail__mark:hover{color:rgba(242,238,230,.7)}
+.reel-rail__mark.is-current{color:var(--ink)}
+.reel-rail__line{display:block;width:14px;height:1px;background:currentColor;transition:width .4s var(--ease-out)}
+.reel-rail__mark.is-current .reel-rail__line{width:28px}
+.reel-rail__dot{position:absolute;top:0;right:-6px;width:5px;height:5px;border-radius:50%;
+  background:var(--rec);box-shadow:0 0 8px var(--rec);pointer-events:none;will-change:transform}
+
+@media (max-width:760px){
+  .film{width:100%}
+  .reel-rail{display:none}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .exhibition[data-transition="reel"] .film::before,
+  .exhibition[data-transition="reel"] .film::after{display:none}
+}
+
+/* ───────────────────────── Rack Focus transition (Photography) ─────────────────────────
+   Exhibition with transition="rack": no native scroll. useRack writes, per frame,
+   visibility / opacity / z-index on each wall, transform on its [data-inner],
+   filter on its [data-blur] (photo lens, or the text block at 60%), opacity on the
+   focus brackets and on the touch-device blur copy, and the trailing [data-ln] lines. */
+
+.exhibition[data-transition="rack"]{position:fixed;inset:0;overflow:hidden;scroll-snap-type:none;
+  overscroll-behavior:none;touch-action:none;background:var(--bg)}
+.exhibition[data-transition="rack"] > .wall{position:absolute;top:0;left:0;right:0;height:100svh;overflow:hidden;
+  scroll-snap-align:none;background:transparent}
+/* until the engine runs, only the entrance shows */
+.exhibition[data-transition="rack"] > .wall:not(:first-child){visibility:hidden}
+.exhibition[data-transition="rack"] [data-inner],
+.exhibition[data-transition="rack"] [data-ln]{will-change:transform,opacity}
+/* the entrance rise must not hold its transform once done, or it would override the pull */
+.exhibition[data-transition="rack"] .fe__rise{animation-fill-mode:backwards}
+
+/* paged walls take focus themselves when they have no control (Room walls) */
+.exhibition[data-transition="reel"] > .wall:focus,
+.exhibition[data-transition="rack"] > .wall:focus{outline:none}
+
+/* a photo: the shot carries the print's size, the lens blurs, the brackets lock on */
+.shot{position:relative;flex:none;display:block}
+.shot__lens{position:absolute;inset:0}
+.shot .print{position:absolute;inset:0}
+
+.fb{position:absolute;width:16px;height:16px;border:1.5px solid var(--focus);opacity:0;pointer-events:none}
+.fb.tl{left:-12px;top:-12px;border-right:0;border-bottom:0}
+.fb.tr{right:-12px;top:-12px;border-left:0;border-bottom:0}
+.fb.bl{left:-12px;bottom:-12px;border-right:0;border-top:0}
+.fb.br{right:-12px;bottom:-12px;border-left:0;border-top:0}
+
+/* touch devices: two-layer blur (a static blurred copy faded over the sharp photo) */
+.print__soft{position:absolute;inset:0;display:none;opacity:0;pointer-events:none;
+  filter:blur(16px);transform:scale(1.06)}
+.print__soft img{object-fit:cover}
+@media (pointer:coarse){
+  .exhibition[data-transition="rack"] .print__soft{display:block}
+}
+@media (pointer:coarse) and (max-width:640px){
+  .print__soft{filter:blur(10px)}
+}
+
+/* photos never show behind the name */
+.rack-fade{position:fixed;z-index:160;top:0;left:0;right:0;height:130px;pointer-events:none;
+  background:linear-gradient(var(--bg) 30%,rgba(11,11,11,0))}
+
+/* the progress bar is moved every frame with the pull */
+.exhibition[data-transition="rack"] ~ .exh-chrome .exh-chrome__bar span{transition:none}
+/* keep the room marker clear of the focus scale */
+.exhibition[data-transition="rack"] ~ .exh-chrome .exh-chrome__place{max-width:calc(50% - min(210px,30vw) - 16px)}
+
+/* focus-distance scale, bottom centre, between the room marker and the counter */
+.focus-scale{position:fixed;left:50%;bottom:calc(var(--edge) - 6px);transform:translateX(-50%);width:min(420px,60vw);z-index:200;pointer-events:none}
+.focus-scale .ticks{display:flex;justify-content:space-between;color:var(--muted);font-size:9px;letter-spacing:.14em;line-height:1}
+.focus-scale .rule{margin-top:6px;height:8px;background:repeating-linear-gradient(90deg,rgba(242,238,230,.35) 0 1px,transparent 1px 8px)}
+.focus-scale__track{position:absolute;left:0;right:0;bottom:0;height:16px;transform:translateX(100%);will-change:transform}
+.focus-scale .needle{position:absolute;left:0;bottom:0;width:1px;height:16px;background:var(--focus);box-shadow:0 0 8px var(--focus)}
+
+@media (max-width:640px){
+  .focus-scale{display:none}
+  .exhibition[data-transition="rack"] ~ .exh-chrome .exh-chrome__place{max-width:none}
+}

@@ -6,5 +6,5 @@ export const metadata: Metadata = { title: "Photography" };
 
 export default async function PhotographyPage() {
   const projects = await projectService.getProjectsByType("photography");
-  return <ExhibitionView type="photography" projects={projects} />;
+  return <ExhibitionView type="photography" projects={projects} transition="rack" />;
 }

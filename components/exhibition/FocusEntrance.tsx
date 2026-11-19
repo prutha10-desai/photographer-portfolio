@@ -3,6 +3,7 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import Image from "next/image";
 import { isRemoteMedia, resolveMediaUrl } from "@/lib/media";
+import { INTRO_DONE_EVENT, introPending } from "@/lib/intro/gate";
 
 /**
  * Entrance wall with a "focus pull": moving the pointer across the wall racks
@@ -22,6 +23,12 @@ interface Props {
   onEnter?: () => void;
   /** Full-bleed background photo (path in public/ or URL). */
   image?: string;
+  /**
+   * Set by the Rack Focus pager, where the entrance never leaves the DOM:
+   * false stops the pointer tracking and idle wander, true resumes them.
+   * Left out, an IntersectionObserver decides.
+   */
+  active?: boolean;
 }
 
 const SCALE = ["0.5", "0.7", "1", "1.5", "3", "∞ m"];
@@ -57,8 +64,11 @@ const BOKEH: CSSProperties[] = (() => {
   });
 })();
 
-export function FocusEntrance({ eyebrow, title, subtitle, onEnter, image }: Props) {
+export function FocusEntrance({ eyebrow, title, subtitle, onEnter, image, active }: Props) {
   const root = useRef<HTMLDivElement | null>(null);
+  const activeRef = useRef(active);
+  /** Set by the focus effect while it runs: tells it whether it's on screen. */
+  const setOnScreen = useRef<((on: boolean) => void) | null>(null);
   const state = useRef<HTMLSpanElement | null>(null);
   const holdUntil = useRef(0);
   const url = resolveMediaUrl(image);
@@ -98,7 +108,8 @@ export function FocusEntrance({ eyebrow, title, subtitle, onEnter, image }: Prop
     let lastInput = performance.now();
     let raf = 0;
     let onScreen = false;
-    let visible = !document.hidden;
+    // waits while the first-visit intro still covers the page
+    let visible = !document.hidden && !introPending();
     let left = 0;
     let width = 1;
 
@@ -145,24 +156,43 @@ export function FocusEntrance({ eyebrow, title, subtitle, onEnter, image }: Prop
       }
     };
 
-    const io = new IntersectionObserver((entries) => {
-      onScreen = entries[entries.length - 1].isIntersecting;
+    let io: IntersectionObserver | null = null;
+    if (activeRef.current === undefined) {
+      io = new IntersectionObserver((entries) => {
+        onScreen = entries[entries.length - 1].isIntersecting;
+        sync();
+      });
+      io.observe(el);
+    } else {
+      onScreen = activeRef.current;
       sync();
-    });
-    io.observe(el);
+    }
+    setOnScreen.current = (on) => {
+      onScreen = on;
+      sync();
+    };
     const onVisibility = () => {
-      visible = !document.hidden;
+      visible = !document.hidden && !introPending();
       sync();
     };
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener(INTRO_DONE_EVENT, onVisibility);
 
     return () => {
-      io.disconnect();
+      setOnScreen.current = null;
+      io?.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener(INTRO_DONE_EVENT, onVisibility);
       onScreen = false;
       sync();
     };
   }, []);
+
+  // the pager says whether this wall is the current one
+  useEffect(() => {
+    activeRef.current = active;
+    if (active !== undefined) setOnScreen.current?.(active);
+  }, [active]);
 
   // tapping the title snaps it sharp for a moment
   const snap = () => {
@@ -188,6 +218,7 @@ export function FocusEntrance({ eyebrow, title, subtitle, onEnter, image }: Prop
     <div
       ref={root}
       className="fe is-focused"
+      data-inner=""
       style={{ "--f": 0.5, "--tblur": "0px", "--bgblur": "18px", "--bgmix": 1 } as CSSProperties}
     >
       <div className="fe__bg" aria-hidden="true">
@@ -208,14 +239,14 @@ export function FocusEntrance({ eyebrow, title, subtitle, onEnter, image }: Prop
         <span />
       </div>
 
-      <div className="fe__text">
-        <p className="smallcaps fe__eyebrow fe__rise" style={{ "--i": 0 } as CSSProperties}>
+      <div className="fe__text" data-blur="0.6">
+        <p className="smallcaps fe__eyebrow fe__rise" style={{ "--i": 0 } as CSSProperties} data-ln="">
           {eyebrow}
         </p>
-        <h1 className="fe__title fe__rise" style={{ "--i": 1 } as CSSProperties} onClick={snap}>
+        <h1 className="fe__title fe__rise" style={{ "--i": 1 } as CSSProperties} onClick={snap} data-ln="">
           {title}
         </h1>
-        <p className="entrance__line fe__line fe__rise" style={{ "--i": 2 } as CSSProperties}>
+        <p className="entrance__line fe__line fe__rise" style={{ "--i": 2 } as CSSProperties} data-ln="">
           {subtitle}
         </p>
         {onEnter && (
@@ -225,6 +256,8 @@ export function FocusEntrance({ eyebrow, title, subtitle, onEnter, image }: Prop
             style={{ "--i": 3 } as CSSProperties}
             onClick={onEnter}
             data-entrance-enter=""
+            data-wall-focus=""
+            data-ln=""
           >
             Enter
             <span className="entrance__stem" aria-hidden="true" />
