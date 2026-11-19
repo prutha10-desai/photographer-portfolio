@@ -1,0 +1,199 @@
+"use client";
+
+import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
+import Image from "next/image";
+import { info, type Polaroid } from "@/data/info";
+
+/** ms without input before the light starts to wander by itself. */
+const IDLE_MS = 2500;
+/** Each frame the light covers this share of the distance to its target. */
+const EASE = 0.18;
+
+interface Props {
+  /** The portrait: polaroids are kept out of a column as wide as it. */
+  portraitRef: RefObject<HTMLElement | null>;
+  /** The layer that holds the polaroids (InfoPage writes --dim on it while scrolling). */
+  layerRef: RefObject<HTMLDivElement | null>;
+}
+
+/**
+ * Fixed background of the Info page: floating polaroids, a spotlight that
+ * follows the pointer or finger (and wanders when idle), and a ring cursor.
+ * Everything here is decorative (aria-hidden) and never takes pointer events.
+ * Nothing re-renders after mount: layout and light are written straight to styles.
+ */
+export function Darkroom({ portraitRef, layerRef }: Props) {
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const ringRef = useRef<HTMLSpanElement | null>(null);
+
+  // ───────── Layout: keep every polaroid in the side margins, clear of the portrait ─────────
+  useEffect(() => {
+    const layer = layerRef.current;
+    const portrait = portraitRef.current;
+    if (!layer || !portrait) return;
+
+    const layout = () => {
+      const vw = layer.clientWidth;
+      const vh = layer.clientHeight;
+      const pw = portrait.getBoundingClientRect().width;
+      const gutter = window.matchMedia("(max-width: 640px)").matches ? 14 : 44;
+      const band = Math.max(0, (vw - pw) / 2 - gutter);
+      const slot = vh / 4;
+
+      info.polaroids.forEach((p, i) => {
+        const el = cardRefs.current[i];
+        if (!el) return;
+        const r = (p.rot * Math.PI) / 180;
+        const cos = Math.abs(Math.cos(r));
+        const sin = Math.abs(Math.sin(r));
+        const fw = p.w + 24;
+        const fh = p.h + 12 + 46;
+        const bw = fw * cos + fh * sin;
+        const bh = fw * sin + fh * cos + 24; // + the float travel
+
+        let s = Math.min(1, (0.96 * band) / bw, (0.92 * slot) / bh);
+        // too narrow: show half-size prints peeking in from the edge, inner edge on the keep-out line
+        const peek = s < 0.5;
+        if (peek) s = Math.min(0.5, (0.92 * slot) / bh);
+        const half = (s * bw) / 2;
+        const d = peek ? band - half : half + p.inset * Math.max(0, band - 2 * half);
+
+        const cx = p.side === "L" ? d : vw - d;
+        const cy = p.y * vh;
+        el.style.transform = `translate(${(cx - fw / 2).toFixed(1)}px, ${(cy - fh / 2).toFixed(1)}px) rotate(${p.rot}deg) scale(${s.toFixed(4)})`;
+      });
+      layer.classList.add("is-laid-out");
+    };
+
+    layout();
+    let raf = 0;
+    const schedule = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(layout);
+    };
+    const ro = new ResizeObserver(schedule);
+    ro.observe(portrait);
+    ro.observe(layer);
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      window.removeEventListener("resize", schedule);
+    };
+  }, [layerRef, portraitRef]);
+
+  // ───────── Spotlight + ring: one rAF loop writing --mx / --my on <html> ─────────
+  useEffect(() => {
+    const root = document.documentElement;
+    const ring = ringRef.current;
+    // reduced motion: the light rests at 50vw / 45vh (CSS), nothing follows or wanders
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let x = window.innerWidth / 2;
+    let y = window.innerHeight * 0.45;
+    let tx = x;
+    let ty = y;
+    let lastX = NaN;
+    let lastY = NaN;
+    let lastInput = -Infinity;
+    let idleSince = 0;
+    let raf = 0;
+
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      if (now - lastInput > IDLE_MS) {
+        // idle: drift along a slow figure, easing in from wherever the pointer was left
+        if (!idleSince) idleSince = now;
+        const t = now / 1000;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const wx = w / 2 + Math.sin(t * 0.42) * w * 0.38;
+        const wy = h / 2 + Math.sin(t * 0.67) * h * 0.3;
+        const k = Math.min(1, (now - idleSince) / 2000) * 0.25 + 0.01;
+        tx += (wx - tx) * k;
+        ty += (wy - ty) * k;
+      } else idleSince = 0;
+
+      x += (tx - x) * EASE;
+      y += (ty - y) * EASE;
+      if (Math.abs(x - lastX) < 0.1 && Math.abs(y - lastY) < 0.1) return;
+      lastX = x;
+      lastY = y;
+      root.style.setProperty("--mx", `${x.toFixed(1)}px`);
+      root.style.setProperty("--my", `${y.toFixed(1)}px`);
+    };
+
+    const aim = (cx: number, cy: number) => {
+      tx = cx;
+      ty = cy;
+      lastInput = performance.now();
+    };
+    const onPointer = (e: PointerEvent) => {
+      aim(e.clientX, e.clientY);
+      if (e.pointerType === "mouse") ring?.classList.add("is-on");
+    };
+    const onTouch = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (t) aim(t.clientX, t.clientY);
+    };
+
+    const start = () => {
+      if (!raf && !document.hidden) raf = requestAnimationFrame(frame);
+    };
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+    const onVisibility = () => (document.hidden ? stop() : start());
+
+    start();
+    window.addEventListener("pointermove", onPointer, { passive: true });
+    window.addEventListener("touchstart", onTouch, { passive: true });
+    window.addEventListener("touchmove", onTouch, { passive: true });
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      stop();
+      window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("touchstart", onTouch);
+      window.removeEventListener("touchmove", onTouch);
+      document.removeEventListener("visibilitychange", onVisibility);
+      root.style.removeProperty("--mx");
+      root.style.removeProperty("--my");
+    };
+  }, []);
+
+  return (
+    <>
+      <div className="dr-layer" ref={layerRef} aria-hidden="true">
+        {info.polaroids.map((p, i) => (
+          <PolaroidCard
+            key={p.caption}
+            p={p}
+            ref={(el) => {
+              cardRefs.current[i] = el;
+            }}
+          />
+        ))}
+      </div>
+      <div className="dr-spot" aria-hidden="true" />
+      <span className="dr-ring" ref={ringRef} aria-hidden="true" />
+    </>
+  );
+}
+
+function PolaroidCard({ p, ref }: { p: Polaroid; ref: (el: HTMLDivElement | null) => void }) {
+  const fw = p.w + 24;
+  const fh = p.h + 12 + 46;
+  return (
+    <div className="dr-card" ref={ref} style={{ width: fw, height: fh }}>
+      <div className="dr-float" style={{ animationDelay: `${p.delay}s` }}>
+        <div className="pol">
+          <div className="pol__photo" style={{ width: p.w, height: p.h, "--tone": p.tone } as CSSProperties}>
+            {p.src && <Image src={p.src} alt="" fill sizes={`${p.w}px`} className="pol__img" />}
+          </div>
+          <p className="pol__caption">{p.caption}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
