@@ -11,6 +11,7 @@ import "@/styles/exhibition.css";
 import "@/styles/hero.css";
 import "@/styles/stage.css";
 import "@/styles/info.css";
+import "@/styles/categories.css";
 
 const serif = Cormorant_Garamond({
   subsets: ["latin"],
