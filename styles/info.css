@@ -182,8 +182,10 @@
   filter: drop-shadow(0 2px 18px rgba(0, 0, 0, 0.6));
   transition: opacity 0.4s var(--ease);
 }
-.info__mark:hover {
-  opacity: 0.7;
+@media (hover: hover) {
+  .info__mark:hover {
+    opacity: 0.7;
+  }
 }
 .info__mark-svg {
   display: block;
@@ -265,9 +267,13 @@
   border-bottom: 1px solid rgba(242, 238, 230, 0.22);
   transition: border-color 0.4s var(--ease);
 }
-.info__line:hover,
 .info__line:focus-visible {
   border-bottom-color: var(--ink);
+}
+@media (hover: hover) {
+  .info__line:hover {
+    border-bottom-color: var(--ink);
+  }
 }
 
 .info__line--email {
@@ -340,20 +346,33 @@
   line-height: 1;
   transition: transform 0.5s var(--ease);
 }
-a.info__wa:hover,
-a.info__wa:focus-visible {
+a.info__wa:focus-visible,
+a.info__wa:active {
   background: #1a1918;
   border-color: rgba(242, 238, 230, 0.6);
   box-shadow: 0 14px 34px -16px rgba(255, 77, 61, 0.6);
 }
-a.info__wa:hover .info__wa-icon,
-a.info__wa:focus-visible .info__wa-icon {
+a.info__wa:focus-visible .info__wa-icon,
+a.info__wa:active .info__wa-icon {
   color: var(--rec);
   border-color: var(--rec);
 }
-a.info__wa:hover .info__wa-arrow,
 a.info__wa:focus-visible .info__wa-arrow {
   transform: translate(3px, -3px);
+}
+@media (hover: hover) {
+  a.info__wa:hover {
+    background: #1a1918;
+    border-color: rgba(242, 238, 230, 0.6);
+    box-shadow: 0 14px 34px -16px rgba(255, 77, 61, 0.6);
+  }
+  a.info__wa:hover .info__wa-icon {
+    color: var(--rec);
+    border-color: var(--rec);
+  }
+  a.info__wa:hover .info__wa-arrow {
+    transform: translate(3px, -3px);
+  }
 }
 .info__wa.is-disabled {
   opacity: 0.45;
@@ -426,6 +445,17 @@ a.info__wa:focus-visible .info__wa-arrow {
 }
 
 /* ───────────────────────── Responsive ───────────────────────── */
+/* tablet: the contact grid keeps two columns but tightens */
+@media (max-width: 1024px) {
+  .info__col {
+    padding: 36px clamp(18px, 3.4vw, 40px) 40px;
+  }
+  .info__wa {
+    padding: 22px;
+    gap: 16px;
+  }
+}
+
 @media (max-width: 760px) {
   /* stacked: one word per line, no fitting */
   .info__name {
@@ -464,7 +494,29 @@ a.info__wa:focus-visible .info__wa-arrow {
     height: 76px;
   }
   .info__bio {
-    margin-top: 36px;
+    margin-top: 28px;
+    font-size: 18px;
+    line-height: 1.58;
+  }
+  .info__name {
+    margin-top: 72px;
+  }
+  .info__quote {
+    font-size: 22px;
+  }
+  .info__contact {
+    margin-top: 32px;
+  }
+  .info__col {
+    padding: 28px 4px 32px;
+  }
+  .info__col dd {
+    font-size: 20px;
+  }
+  .info__footer {
+    margin-top: 40px;
+    padding: 28px 0 32px;
+    text-align: center;
   }
   .info__hint {
     display: none;
@@ -479,8 +531,40 @@ a.info__wa:focus-visible .info__wa-arrow {
   }
 }
 
+/* a phone held sideways: a shorter climb to the text */
+@media (orientation: landscape) and (max-height: 560px) {
+  .info__main {
+    padding-top: 64px;
+  }
+  .info__mark {
+    margin-bottom: 20px;
+  }
+  .info__mark-svg {
+    height: 56px;
+  }
+  .info__portrait {
+    width: min(240px, 34vw);
+  }
+  .info__bio {
+    margin-top: 18px;
+  }
+  .info__contact {
+    margin-top: 20px;
+  }
+  .info__hint {
+    display: none;
+  }
+}
+
 /* big enough targets for fingers */
 @media (pointer: coarse) {
+  .info__line {
+    display: inline-block;
+    padding: 10px 0 4px;
+  }
+  .info__col dd {
+    margin-bottom: 18px;
+  }
   .info__nav .link {
     display: inline-flex;
     align-items: center;
