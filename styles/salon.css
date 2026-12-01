@@ -237,7 +237,8 @@
 .salon__hint {
   color: var(--muted);
 }
-.salon__hint--touch {
+/* the column's opening title (phones only) */
+.salon__intro {
   display: none;
 }
 .salon__end {
@@ -246,6 +247,9 @@
   align-items: baseline;
   gap: 10px 32px;
   margin-left: auto;
+}
+.salon__more {
+  pointer-events: auto;
 }
 .salon__back {
   display: inline-flex;
@@ -270,22 +274,52 @@
   display: none;
 }
 
-/* ───────── Phones and touch: a vertical column ───────── */
-@media (max-width: 759px), (pointer: coarse) {
+/* ───────── No hover (touch): the PLAY / VIEW cue is always there ───────── */
+@media (hover: none) {
+  .fr__cue {
+    opacity: 1;
+  }
+}
+
+/* ───────── Tablet held upright: rehung 3 · 3 · 2 ─────────
+   Positions come from TABLET_HANG (--tx / --ty); SalonWall sets --k to 68% of
+   the 834px design, scaled with the screen. */
+@media (min-width: 641px) and (max-width: 1024px) and (orientation: portrait) {
+  .salon__wall {
+    height: calc(120% * var(--Ht, 1));
+  }
+  .salon-slot {
+    left: var(--tx);
+    top: var(--ty);
+  }
+  .plaque {
+    gap: 10px;
+  }
+  .plaque__title {
+    font-size: 18px;
+  }
+}
+
+/* ───────── Phones (and phones held sideways): a vertical column ───────── */
+@media (max-width: 640px), (orientation: landscape) and (max-height: 560px) {
+  .salon {
+    min-height: 0;
+  }
   .salon__bg {
     inset: 0;
     transform: none;
     transition: none;
+    background: radial-gradient(ellipse at 50% 0%, #151413 0%, #0b0b0b 60%);
   }
-  /* keep the nav readable over frames scrolling underneath it */
+  /* the nav stays fixed on top, with a fade to black under it */
   .salon__fade--top {
     display: block;
     top: 0;
-    height: 88px;
-    background: linear-gradient(#0b0b0b, rgba(11, 11, 11, 0));
+    height: 112px;
+    background: linear-gradient(#0b0b0b 55%, rgba(11, 11, 11, 0));
   }
   .salon__fade--bottom {
-    display: none; /* the bar carries its own fade here */
+    display: none;
   }
   .salon__scroll,
   .salon__scroll.is-tall {
@@ -302,33 +336,60 @@
     min-height: 100%;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: clamp(64px, 14vw, 96px);
-    padding: 132px 0 150px;
+    align-items: flex-start;
+    gap: 60px;
+    padding: 124px 20px 64px;
     transform: none;
     transition: none;
   }
+  .salon__intro {
+    display: block;
+    margin-bottom: -8px;
+  }
+  .salon__intro-h {
+    margin-top: 14px;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 44px;
+    line-height: 0.95;
+  }
+  /* frames alternate left / right at their own widths (PHONE_WIDTHS);
+     never taller than about two thirds of the screen */
   .salon-slot {
     position: relative;
     left: auto;
     top: auto;
-    --sx: -6vw;
-    transform: translate3d(var(--sx), var(--py, 0px), 0);
+    width: min(var(--mw), calc(64svh * var(--r) + 34px));
+    transform: translate3d(0, var(--py, 0px), 0);
   }
-  .salon-slot:nth-child(even) {
-    --sx: 6vw;
+  .salon-slot--r {
+    align-self: flex-end;
   }
   .salon-slot__depth {
     transform: none;
     transition: none;
   }
+  /* a button never stretches by itself */
+  .fr {
+    width: 100%;
+    padding: 10px;
+    border-width: 7px;
+  }
   .fr__img {
-    width: calc(min(86vw, 420px) - 48px);
+    width: 100%;
+  }
+  .fr__cue {
+    opacity: 1;
+    background: rgba(11, 11, 11, 0.18);
+  }
+  .light {
+    top: -45%;
+    height: 110%;
   }
   .plaque {
     flex-wrap: wrap;
-    row-gap: 6px;
-    max-width: min(86vw, 420px);
+    gap: 4px 10px;
+    margin-top: 12px;
     white-space: normal;
   }
   /* frames below the fold hang in as they scroll into view; the ones that rose
@@ -343,18 +404,75 @@
     opacity: 1;
     animation: none;
   }
-  .salon__bar {
+  /* the bar is part of the column here (SalonWall renders it inside the scroller): static and centred */
+  .salon__bar--column {
+    position: static;
+    justify-content: center;
+    padding: 0 20px 40px;
+    text-align: center;
+    pointer-events: auto;
+  }
+  .salon__bar--column .salon__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .salon__bar--column .salon__end {
+    margin-left: 0;
+    justify-content: center;
+  }
+  /* before React knows it's a column, the bar still floats: give it a fade */
+  .salon__bar:not(.salon__bar--column) {
     left: 0;
     right: 0;
     bottom: 0;
     padding: 40px var(--edge) calc(var(--edge) - 2px);
     background: linear-gradient(rgba(11, 11, 11, 0), #0b0b0b 70%);
   }
-  .salon__hint--fine {
-    display: none;
+}
+
+/* sideways: a narrower centred column, so a frame fits the short screen */
+@media (orientation: landscape) and (max-height: 560px) {
+  .salon__wall {
+    max-width: 600px;
+    margin: 0 auto;
+    padding-top: 96px;
+    gap: 44px;
   }
-  .salon__hint--touch {
-    display: inline;
+  .salon__fade--top {
+    height: 84px;
+  }
+  .salon-slot {
+    width: min(var(--mw), calc(52svh * var(--r) + 34px));
+  }
+}
+
+/* scroll parallax in the column: each frame drifts by its depth as it passes */
+@supports (animation-timeline: view()) {
+  @media (max-width: 640px), (orientation: landscape) and (max-height: 560px) {
+    .fr {
+      animation: salon-px linear both;
+      animation-timeline: view();
+    }
+  }
+}
+@keyframes salon-px {
+  from {
+    translate: 0 calc(var(--d, 1) * 34px);
+  }
+  to {
+    translate: 0 calc(var(--d, 1) * -34px);
+  }
+}
+
+/* fingers: 44px targets in the bar */
+@media (pointer: coarse) {
+  .salon__back,
+  .salon__more {
+    padding: 12px 0;
   }
 }
 
@@ -372,5 +490,9 @@
   .salon-slot__in {
     opacity: 1 !important;
     animation: none !important;
+  }
+  .fr {
+    animation: none;
+    translate: none;
   }
 }
