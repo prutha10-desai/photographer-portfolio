@@ -16,6 +16,11 @@ import type { Project } from "@/types/project";
  *
  *  Projects that aren't listed are hung automatically in extra rows of 4
  *  below the first two, and the wall grows ~45% taller per extra row.
+ *
+ *  Tablets held upright (≤ 1024px, portrait) rehang the wall as 3 · 3 · 2:
+ *  TABLET_HANG gives each frame's left / top there (same units). Phones get a
+ *  scrolling column instead, frames alternating left / right at the widths in
+ *  PHONE_WIDTHS (% of the column).
  * ─────────────────────────────────────────────────────────────────────────
  */
 export interface SalonSlot {
@@ -37,6 +42,29 @@ export const SALON_HANG: Record<string, SalonSlot> = {
   "project-08": { left: 79, top: 48, w: 220, h: 124, depth: 0.75 },
 };
 
+/** Tablet portrait: 3 · 3 · 2. */
+export const TABLET_HANG: Record<string, { left: number; top: number }> = {
+  "project-01": { left: 11, top: 16 },
+  "project-02": { left: 41, top: 16 },
+  "project-04": { left: 63, top: 16 },
+  "project-05": { left: 13, top: 40 },
+  "project-06": { left: 33, top: 40 },
+  "project-08": { left: 64, top: 40 },
+  "project-03": { left: 17, top: 64 },
+  "project-07": { left: 50, top: 64 },
+};
+/** Tablet portrait: frames that aren't listed hang in extra rows of 3, borrowing these columns. */
+const TABLET_ROWS = [
+  [11, 41, 63],
+  [13, 33, 64],
+];
+const TABLET_PER_ROW = 3;
+const TABLET_FIRST_EXTRA_ROW = 88;
+const TABLET_ROW_GROWTH = 0.24;
+
+/** Phone column: each frame's width in % of the column, in hanging order (repeats). */
+export const PHONE_WIDTHS = [88, 64, 84, 70, 62, 92, 80, 72];
+
 /** How many frames hang in each automatic row. */
 const PER_ROW = 4;
 /** Extra wall height per automatic row, as a share of the base wall. */
@@ -54,13 +82,17 @@ export interface HungWork {
   project: Project;
   /** Position with `top` already in % of the (possibly taller) wall. */
   slot: SalonSlot;
+  /** Tablet portrait position, `top` in % of the (possibly taller) tablet wall. */
+  tablet: { left: number; top: number };
+  /** Phone column: width in % and which side it hangs on. */
+  phone: { width: number; side: "l" | "r" };
 }
 
 /**
  * Places every project on the wall.
  * `height` is the wall height relative to the base wall (1 = no extra rows).
  */
-export function hangSalon(projects: Project[]): { works: HungWork[]; height: number } {
+export function hangSalon(projects: Project[]): { works: HungWork[]; height: number; tabletHeight: number } {
   let extra = 0;
   const placed = projects.map((project) => {
     const known = SALON_HANG[project.id];
@@ -76,6 +108,25 @@ export function hangSalon(projects: Project[]): { works: HungWork[]; height: num
   });
 
   const height = 1 + Math.ceil(extra / PER_ROW) * ROW_GROWTH;
-  const works = placed.map(({ project, slot }) => ({ project, slot: { ...slot, top: slot.top / height } }));
-  return { works, height };
+
+  let tabletExtra = 0;
+  const tabletPlaced = projects.map((project) => {
+    const known = TABLET_HANG[project.id];
+    if (known) return known;
+    const k = tabletExtra++;
+    const row = Math.floor(k / TABLET_PER_ROW);
+    return {
+      left: TABLET_ROWS[row % TABLET_ROWS.length][k % TABLET_PER_ROW],
+      top: TABLET_FIRST_EXTRA_ROW + row * TABLET_ROW_GROWTH * 100,
+    };
+  });
+  const tabletHeight = 1 + Math.ceil(tabletExtra / TABLET_PER_ROW) * TABLET_ROW_GROWTH;
+
+  const works = placed.map(({ project, slot }, i) => ({
+    project,
+    slot: { ...slot, top: slot.top / height },
+    tablet: { left: tabletPlaced[i].left, top: tabletPlaced[i].top / tabletHeight },
+    phone: { width: PHONE_WIDTHS[i % PHONE_WIDTHS.length], side: i % 2 === 0 ? ("l" as const) : ("r" as const) },
+  }));
+  return { works, height, tabletHeight };
 }
