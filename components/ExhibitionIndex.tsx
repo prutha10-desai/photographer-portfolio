@@ -2,11 +2,15 @@
 
 import { useMemo } from "react";
 import type { Project, ProjectType } from "@/types/project";
+import { shown, type Room } from "@/data/photography";
+import { shownPart, type Wall as VideoWall } from "@/data/videos";
 import { Overlay } from "./Overlay";
-import { buildWalls, pad, photoTitle, roman } from "./Exhibition";
+import { buildWalls, pad, roman } from "./Exhibition";
 
 interface Row {
   key: string;
+  /** The wall to walk to. */
+  wall: string;
   num: number;
   title: string;
   place?: string;
@@ -23,28 +27,58 @@ interface Group {
 /**
  * Builds the Index from the same walls the exhibition hangs, so numbers and
  * titles always match what is on the wall.
- *   Photography → one room per project, one row per photograph.
- *   Videos      → one room per category, one row per film.
+ *   Photography → one room per room, one row per photograph.
+ *   Videos      → the numbered films, then the reels.
  */
-function buildGroups(type: ProjectType, projects: Project[]): Group[] {
-  const { walls } = buildWalls(type, projects);
+function buildGroups(type: ProjectType, projects: Project[], rooms?: Room[], videoWalls?: VideoWall[]): Group[] {
+  const { walls } = buildWalls(type, projects, rooms, videoWalls);
   const groups: Group[] = [];
 
   for (const wall of walls) {
     if (wall.kind === "room") {
-      groups.push({ key: wall.key, label: `Room ${roman(wall.room)}`, title: wall.project.title, rows: [] });
-    } else if (wall.kind === "photo") {
-      const p = wall.project;
-      groups[groups.length - 1]?.rows.push({ key: wall.key, num: wall.num, title: photoTitle(wall), place: p.location, year: p.year });
-    } else if (wall.kind === "video") {
-      const p = wall.project;
-      const category = p.category.charAt(0) + p.category.slice(1).toLowerCase();
+      // a split room stays one group; each row walks to the wall its photo hangs on
+      const r = wall.room;
+      if (wall.part === 1) groups.push({ key: wall.key, label: `Room ${roman(wall.roomNo)}`, title: shown(r.title), rows: [] });
+      const group = groups[groups.length - 1];
+      wall.photos.forEach(({ photo, num }) =>
+        group?.rows.push({
+          key: `${wall.key}-${photo.id}`,
+          wall: wall.key,
+          num,
+          title: shown(photo.title),
+          place: shown(r.place) || undefined,
+          year: shown(r.year) || undefined,
+        }),
+      );
+    } else if (wall.kind === "film" || wall.kind === "vertical") {
+      const v = wall.video;
       let group = groups[groups.length - 1];
-      if (!group || group.title !== category) {
-        group = { key: `cat-${wall.key}`, label: `Room ${roman(groups.length + 1)}`, title: category, rows: [] };
+      if (!group || group.key !== "films") {
+        group = { key: "films", label: `Room ${roman(groups.length + 1)}`, title: "Films", rows: [] };
         groups.push(group);
       }
-      group.rows.push({ key: wall.key, num: wall.num, title: p.title, place: p.location ?? p.client, year: p.year });
+      group.rows.push({
+        key: wall.key,
+        wall: wall.key,
+        num: wall.num,
+        title: shownPart(v.title),
+        place: shownPart(v.client) || undefined,
+        year: shownPart(v.year) || undefined,
+      });
+    } else if (wall.kind === "reels") {
+      groups.push({
+        key: wall.key,
+        label: `Room ${roman(groups.length + 1)}`,
+        title: shownPart(wall.title) || "Reels",
+        rows: wall.videos.map((v, i) => ({
+          key: `${wall.key}-${v.id}`,
+          wall: wall.key,
+          num: i + 1,
+          title: shownPart(v.title),
+          place: shownPart(v.client) || undefined,
+          year: shownPart(v.year) || undefined,
+        })),
+      });
     }
   }
   return groups.filter((g) => g.rows.length);
@@ -54,14 +88,16 @@ interface Props {
   open: boolean;
   type: ProjectType;
   projects: Project[];
+  rooms?: Room[];
+  videoWalls?: VideoWall[];
   onClose: () => void;
   /** Called with the wall key of the chosen work. */
   onSelect: (key: string) => void;
 }
 
 /** Full-screen list of every work on the page, grouped into rooms. */
-export function ExhibitionIndex({ open, type, projects, onClose, onSelect }: Props) {
-  const groups = useMemo(() => buildGroups(type, projects), [type, projects]);
+export function ExhibitionIndex({ open, type, projects, rooms, videoWalls, onClose, onSelect }: Props) {
+  const groups = useMemo(() => buildGroups(type, projects, rooms, videoWalls), [type, projects, rooms, videoWalls]);
 
   return (
     <Overlay open={open} onClose={onClose} label={type === "video" ? "Index of videos" : "Index of photographs"} className="index">
@@ -84,7 +120,7 @@ export function ExhibitionIndex({ open, type, projects, onClose, onSelect }: Pro
               <ol className="index__list">
                 {g.rows.map((r) => (
                   <li key={r.key}>
-                    <button type="button" className="index__row" onClick={() => onSelect(r.key)}>
+                    <button type="button" className="index__row" onClick={() => onSelect(r.wall)}>
                       <span className="index__num">{pad(r.num)}</span>
                       <span className="index__title">{r.title}</span>
                       <span className="index__place">{r.place ?? ""}</span>
