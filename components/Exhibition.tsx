@@ -1,10 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { Project, ProjectImage, ProjectType } from "@/types/project";
-import { projectImages } from "@/lib/projectImages";
+import type { Project, ProjectType } from "@/types/project";
 import { exhibitions } from "@/data/exhibitions";
-import { MediaImage } from "./Media";
+import { shown, todoFields, type Room } from "@/data/photography";
+import { roomProject } from "@/lib/rooms";
+import { splitRoom } from "@/lib/roomLayout";
+import { cldPoster, cldPreview, cldUrl, hasCloudinary, warnIfNoCloudinary } from "@/lib/cloudinary";
+import { shownPart, todoFields as videoTodoFields, type Video, type Wall as VideoWall } from "@/data/videos";
 import { FocusEntrance } from "./exhibition/FocusEntrance";
 import { TapeEntrance } from "./exhibition/TapeEntrance";
 import { BackToTop } from "./exhibition/BackToTop";
@@ -13,9 +16,10 @@ import { useReel } from "./exhibition/useReel";
 import { useRack } from "./exhibition/useRack";
 import { useWallPager } from "./exhibition/useWallPager";
 import { FocusScale } from "./exhibition/FocusScale";
+import { RoomWall, type HungPhoto } from "./exhibition/RoomWall";
+import { FilmWork, ReelsWall, VerticalWork } from "./exhibition/VideoWalls";
 import Link from "next/link";
-import Image from "next/image";
-import { isRemoteMedia, resolveMediaUrl } from "@/lib/media";
+import { findCategory } from "@/data/categories";
 
 /**
  * A quiet gallery walk: one work per full-screen "wall", snapping vertically.
@@ -23,30 +27,51 @@ import { isRemoteMedia, resolveMediaUrl } from "@/lib/media";
  */
 
 type Hang = "center" | "left" | "right";
-type Shape = "film" | "landscape" | "portrait" | "wide";
 
 export type Wall =
   | { kind: "entrance"; key: string; place: string; seen: number }
-  | { kind: "room"; key: string; place: string; seen: number; project: Project; room: number; photos: number }
-  | { kind: "video"; key: string; place: string; seen: number; project: Project; num: number; hang: Hang }
   | {
-      kind: "photo";
+      /** Photography: one room (or one balanced part of a big room) per wall. */
+      kind: "room";
+      key: string;
+      place: string;
+      /** The last photograph number on this wall (what the counter shows). */
+      seen: number;
+      room: Room;
+      /** Room number, from the order in data/photography.ts. */
+      roomNo: number;
+      /** Which part of the room this wall is (1-based), out of `parts`. */
+      part: number;
+      parts: number;
+      /** "Room II" or "Room I · 1/2". */
+      label: string;
+      photos: HungPhoto[];
+      /** The first room wall (its photos are preloaded). */
+      first: boolean;
+    }
+  | {
+      /** Videos: a 16:9 film wall or a 9:16 vertical wall, numbered 01, 02… */
+      kind: "film" | "vertical";
       key: string;
       place: string;
       seen: number;
-      project: Project;
-      image: ProjectImage;
-      index: number;
-      count: number;
+      video: Video;
       num: number;
       hang: Hang;
-      fallback: Shape;
+    }
+  | {
+      /** Videos: four short vertical reels on one wall (labelled "Reels", not numbered). */
+      kind: "reels";
+      key: string;
+      place: string;
+      seen: number;
+      title: string;
+      desc: string;
+      videos: Video[];
     }
   | { kind: "exit"; key: string; place: string; seen: number };
 
 const HANGS: Hang[] = ["center", "left", "right"];
-/** Shape rhythm used until a photo's real proportions are known. */
-const RHYTHM: Shape[] = ["portrait", "landscape", "portrait", "landscape", "wide", "landscape"];
 
 export const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -60,53 +85,70 @@ export function roman(n: number): string {
   return out;
 }
 
-function yearSpan(projects: Project[]): string {
-  const years = projects.map((p) => Number(p.year)).filter((y) => y > 0);
+function yearSpan(list: { year?: string }[]): string {
+  // "2025", "2024–25" (→ 2024, 2025); TODO and other text is ignored
+  const years = list.flatMap((p) => {
+    const m = shown(p.year).match(/^(\d{4})(?:\s*[–-]\s*(\d{2,4}))?$/);
+    if (!m) return [];
+    const lo = Number(m[1]);
+    return m[2] ? [lo, Number(m[2].length === 2 ? m[1].slice(0, 2) + m[2] : m[2])] : [lo];
+  });
   if (!years.length) return "";
   const lo = Math.min(...years);
   const hi = Math.max(...years);
   return lo === hi ? String(lo) : `${lo} – ${hi}`;
 }
 
-/** The title shown on a photograph's label (and in the Index). */
-export function photoTitle(wall: Extract<Wall, { kind: "photo" }>): string {
-  return wall.image.title ?? (wall.count > 1 ? `${wall.project.title}, ${pad(wall.index + 1)}` : wall.project.title);
+/** The label a room wall carries: "Room II", or "Room I · 1/2" for part of a split room. */
+function roomLabel(roomNo: number, part: number, parts: number): string {
+  return parts > 1 ? `Room ${roman(roomNo)} · ${part}/${parts}` : `Room ${roman(roomNo)}`;
 }
 
-function shapeFromRatio(r: number): Shape {
-  if (r < 0.95) return "portrait";
-  if (r > 1.9) return "wide";
-  return "landscape";
-}
-
-export function buildWalls(type: ProjectType, projects: Project[]): { walls: Wall[]; works: number } {
+export function buildWalls(
+  type: ProjectType,
+  /** Kept for callers; both pages now hang their own data (rooms, videoWalls). */
+  _projects: Project[],
+  rooms: Room[] = [],
+  videoWalls: VideoWall[] = [],
+): { walls: Wall[]; works: number } {
   const walls: Wall[] = [{ kind: "entrance", key: "entrance", place: "Entrance", seen: 0 }];
   let num = 0;
   if (type === "video") {
-    projects.forEach((project) => {
+    videoWalls.forEach((w) => {
+      if (w.kind === "reels") {
+        walls.push({ kind: "reels", key: "reels", place: shownPart(w.title) || "Reels", seen: num, title: w.title, desc: w.desc, videos: w.videos });
+        return;
+      }
       num++;
-      walls.push({ kind: "video", key: project.id, place: project.category, seen: num, project, num, hang: HANGS[(num - 1) % 3] });
+      walls.push({
+        kind: w.kind,
+        key: w.video.id,
+        place: shownPart(w.video.category) || shownPart(w.video.title),
+        seen: num,
+        video: w.video,
+        num,
+        hang: HANGS[(num - 1) % 3],
+      });
     });
   } else {
-    let photoNo = 0;
-    projects.forEach((project, r) => {
-      const images = projectImages(project);
-      const place = `Room ${roman(r + 1)} · ${project.title}`;
-      walls.push({ kind: "room", key: `room-${project.id}`, place, seen: num, project, room: r + 1, photos: images.length });
-      images.forEach((image, index) => {
-        num++;
+    rooms.forEach((room, r) => {
+      const roomNo = r + 1;
+      const hung = room.photos.map((photo, index): HungPhoto => ({ photo, index, num: ++num }));
+      const parts = splitRoom(hung);
+      parts.forEach((photos, p) => {
+        const label = roomLabel(roomNo, p + 1, parts.length);
         walls.push({
-          kind: "photo",
-          key: `${project.id}-${index}`,
-          place,
-          seen: num,
-          project,
-          image,
-          index,
-          count: images.length,
-          num,
-          hang: HANGS[(num - 1) % 3],
-          fallback: RHYTHM[photoNo++ % RHYTHM.length],
+          kind: "room",
+          key: parts.length > 1 ? `room-${room.slug}-${p + 1}` : `room-${room.slug}`,
+          place: `${label} · ${shown(room.title)}`,
+          seen: photos[photos.length - 1].num,
+          room,
+          roomNo,
+          part: p + 1,
+          parts: parts.length,
+          label,
+          photos,
+          first: walls.length === 1,
         });
       });
     });
@@ -118,9 +160,15 @@ export function buildWalls(type: ProjectType, projects: Project[]): { walls: Wal
 interface Props {
   type: ProjectType;
   projects: Project[];
+  /** Photography: the rooms from data/photography.ts (videos leave it out). */
+  rooms?: Room[];
   /** False while a modal is open — keyboard navigation pauses. */
   enabled: boolean;
   onOpen: (project: Project, startIndex?: number) => void;
+  /** Videos: the walls from data/videos.ts. */
+  videoWalls?: VideoWall[];
+  /** Videos: open the video modal on `videos[index]`. */
+  onOpenVideo?: (videos: Video[], index: number) => void;
   /** Set by the Index: jump straight to the wall with this key (`n` makes repeat clicks count). */
   jump?: { key: string; n: number } | null;
   /**
@@ -141,12 +189,47 @@ function withNeighbours(prev: Set<number>, p: number): Set<number> {
   return next;
 }
 
-export function Exhibition({ type, projects, enabled, onOpen, jump, transition = "snap" }: Props) {
+const NO_ROOMS: Room[] = [];
+const NO_VIDEO_WALLS: VideoWall[] = [];
+
+export function Exhibition({
+  type,
+  projects,
+  rooms = NO_ROOMS,
+  videoWalls = NO_VIDEO_WALLS,
+  enabled,
+  onOpen,
+  onOpenVideo,
+  jump,
+  transition = "snap",
+}: Props) {
   const reel = transition === "reel";
   const rack = transition === "rack";
   /** Reel or rack: no native scroll, one wall per gesture. */
   const paged = reel || rack;
-  const { walls, works } = useMemo(() => buildWalls(type, projects), [type, projects]);
+  const { walls, works } = useMemo(() => buildWalls(type, projects, rooms, videoWalls), [type, projects, rooms, videoWalls]);
+  /** The Tape Rewind entrance's films: the numbered walls, with Cloudinary posters and previews. */
+  const tapeFilms = useMemo<Project[]>(
+    () =>
+      walls.flatMap((w, order) =>
+        w.kind === "film" || w.kind === "vertical"
+          ? [
+              {
+                id: w.video.id,
+                title: shownPart(w.video.title),
+                category: shownPart(w.video.category),
+                categoryId: w.video.categoryId ?? "",
+                type: "video" as const,
+                thumbnail: hasCloudinary ? cldPoster(w.video.id, w.video.poster ?? 2, 1280) : "",
+                preview: hasCloudinary ? cldPreview(w.video.id, w.video.previewStart ?? 2) : undefined,
+                year: shownPart(w.video.year) || undefined,
+                order,
+              },
+            ]
+          : [],
+      ),
+    [walls],
+  );
   const scroller = useRef<HTMLDivElement | null>(null);
   const wallEls = useRef<(HTMLElement | null)[]>([]);
   const [here, setHere] = useState(0);
@@ -155,6 +238,9 @@ export function Exhibition({ type, projects, enabled, onOpen, jump, transition =
   const [near, setNear] = useState<Set<number>>(() => new Set([0, 1]));
   /** Set when the next page change should move focus into the new wall. */
   const focusNext = useRef(false);
+  /** Landed on a category from Home (#<id>): focus and announce that wall once it's current. */
+  const landing = useRef<{ index: number; announce: string } | null>(null);
+  const [landed, setLanded] = useState<{ index: number; announce: string } | null>(null);
 
   const onPage = useCallback((p: number, fromKey: boolean) => {
     const changed = p !== hereRef.current;
@@ -167,7 +253,7 @@ export function Exhibition({ type, projects, enabled, onOpen, jump, transition =
 
   const { setup: reelSetup, markRef, dot } = useReel();
   const { setup: rackSetup, needle, bar } = useRack();
-  const { wallRef, goTo: pageTo } = useWallPager({
+  const { wallRef, goTo: pageTo, jump: pageJump } = useWallPager({
     container: scroller,
     active: paged,
     count: walls.length,
@@ -175,6 +261,14 @@ export function Exhibition({ type, projects, enabled, onOpen, jump, transition =
     onPageChange: onPage,
     setup: rack ? rackSetup : reelSetup,
   });
+
+  // once per page load: say if Cloudinary isn't set up, and (in development) what still says TODO
+  useEffect(() => {
+    warnIfNoCloudinary();
+    if (process.env.NODE_ENV !== "development") return;
+    const [todo, file] = type === "photography" ? [todoFields(rooms), "photography"] : [videoTodoFields(videoWalls), "videos"];
+    if (todo.length) console.warn(`[${file}] ${todo.length} fields in data/${file}.ts still say TODO (hidden on the page):\n  ${todo.join("\n  ")}`);
+  }, [type, rooms, videoWalls]);
 
   // each opening starts at the top, with focus on the walk
   useEffect(() => {
@@ -186,6 +280,17 @@ export function Exhibition({ type, projects, enabled, onOpen, jump, transition =
 
   // paged: a page change by keyboard (or from a button on the old wall) moves focus to the new wall
   useEffect(() => {
+    const land = landing.current;
+    if (land && land.index === here) {
+      // a category from Home: focus the Room's title (Photography) or the film (Videos)
+      landing.current = null;
+      focusNext.current = false;
+      const wall = scroller.current?.querySelector<HTMLElement>(`[data-index="${here}"]`);
+      (wall?.querySelector<HTMLElement>(".room__title") ?? wall?.querySelector<HTMLElement>("[data-wall-focus]") ?? wall)?.focus({
+        preventScroll: true,
+      });
+      return;
+    }
     if (!paged || !focusNext.current) return;
     focusNext.current = false;
     const wall = scroller.current?.querySelector<HTMLElement>(`[data-index="${here}"]`);
@@ -245,6 +350,63 @@ export function Exhibition({ type, projects, enabled, onOpen, jump, transition =
     else snapTo(i, true);
   }, [jump, walls, paged, pageTo, snapTo]);
 
+  // Home's Category Index links here as /photography#<id> or /videos#<id>: open straight at the
+  // category's first Room wall (Photography) or first film (Videos). On arrival it jumps with no
+  // animation; a later hash change walks there as usual.
+  useEffect(() => {
+    const land = (instant: boolean) => {
+      let id = "";
+      try {
+        id = decodeURIComponent(window.location.hash.slice(1));
+      } catch {
+        return false; // a malformed hash: just the entrance
+      }
+      const category = id ? findCategory(id, type) : undefined;
+      // Photography also takes a room's slug: /photography#wildlife
+      const room = !category && id && type === "photography" ? rooms.find((r) => r.slug === id) : undefined;
+      if (!category && !room) return false;
+      const i = walls.findIndex((w) =>
+        w.kind === "room"
+          ? room
+            ? w.room === room
+            : w.room.categoryId === category?.id
+          : (w.kind === "film" || w.kind === "vertical") && !!category && w.video.categoryId === category.id,
+      );
+      if (i < 0) return false;
+      const wall = walls[i];
+      const name = category?.label ?? shown(room?.title);
+      const announce =
+        wall.kind === "room"
+          ? `${wall.label} · ${name}`
+          : wall.kind === "film" || wall.kind === "vertical"
+            ? `Film ${wall.num} of ${works} · ${name}, ${shownPart(wall.video.title)}`
+            : name;
+      // already standing there (the pager won't report a change): only the focus moves
+      if (i !== hereRef.current) landing.current = { index: i, announce };
+      else
+        scroller.current
+          ?.querySelector<HTMLElement>(`[data-index="${i}"] :is(.room__title, [data-wall-focus])`)
+          ?.focus({ preventScroll: true });
+      setLanded({ index: i, announce });
+      if (paged) {
+        if (instant) pageJump(i);
+        else pageTo(i);
+      } else snapTo(i, instant);
+      // a refresh shouldn't keep forcing this position
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      return true;
+    };
+    // the router may update the URL a moment after the page mounts
+    let raf = 0;
+    if (!land(true)) raf = requestAnimationFrame(() => land(true));
+    const onHash = () => land(false);
+    window.addEventListener("hashchange", onHash);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("hashchange", onHash);
+    };
+  }, [type, rooms, walls, works, paged, pageJump, pageTo, snapTo]);
+
   // keyboard walking (the pager handles its own keys)
   useEffect(() => {
     if (!enabled || paged) return;
@@ -294,19 +456,36 @@ export function Exhibition({ type, projects, enabled, onOpen, jump, transition =
       walls.map((w) => {
         if (w.kind === "entrance") return { label: "In", title: "the entrance" };
         if (w.kind === "exit") return { label: "Out", title: "the end of the reel" };
-        if (w.kind === "room") return { label: pad(w.seen + 1), title: w.project.title };
-        return { label: pad(w.num), title: w.kind === "photo" ? photoTitle(w) : w.project.title };
+        if (w.kind === "room") return { label: pad(w.photos[0].num), title: shown(w.room.title) };
+        if (w.kind === "reels") return { label: "R", title: "Reels" };
+        return { label: pad(w.num), title: shownPart(w.video.title) };
       }),
     [walls],
   );
 
   const announce = (() => {
+    if (landed && landed.index === here) return landed.announce;
     if (!paged) return current?.place;
     if (!current || current.kind === "entrance") return "Entrance";
     if (current.kind === "exit") return reel ? "End of reel" : "End of the exhibition";
-    if (current.kind === "video") return `Film ${current.num} of ${works}, ${current.project.title}`;
-    if (current.kind === "room") return `Room ${roman(current.room)}, ${current.project.title}`;
-    return `Photo ${current.num} of ${works}, ${photoTitle(current)}`;
+    if (current.kind === "film" || current.kind === "vertical") {
+      // "Film 3 of 8, Welcome to Zanskar, travel film"
+      const v = current.video;
+      return [`Film ${current.num} of ${works}`, shownPart(v.title), shownPart(v.category).toLowerCase()].filter(Boolean).join(", ");
+    }
+    if (current.kind === "reels") return `Reels, ${current.videos.length} short films`;
+    if (current.kind !== "room") return current.place;
+    // "Room I, part 1 of 2, Wildlife, photographs 1 to 4 of 51"
+    const first = current.photos[0].num;
+    const last = current.seen;
+    return [
+      `Room ${roman(current.roomNo)}`,
+      current.parts > 1 ? `part ${current.part} of ${current.parts}` : "",
+      shown(current.room.title),
+      first === last ? `photograph ${first} of ${works}` : `photographs ${first} to ${last} of ${works}`,
+    ]
+      .filter(Boolean)
+      .join(", ");
   })();
 
   const backToEntrance = useCallback(() => {
@@ -319,8 +498,8 @@ export function Exhibition({ type, projects, enabled, onOpen, jump, transition =
     switch (wall.kind) {
       case "entrance": {
         if (type === "photography") {
-          const text = entranceText(type, projects, works);
-          const first = walls.find((w) => w.kind === "photo");
+          const text = entranceText(type, rooms, works);
+          const firstPhoto = rooms.find((r) => r.photos.length)?.photos[0];
           return (
             <FocusEntrance
               eyebrow={text.eyebrow}
@@ -328,18 +507,20 @@ export function Exhibition({ type, projects, enabled, onOpen, jump, transition =
               subtitle={text.line}
               onEnter={works > 0 ? () => goTo(1, true) : undefined}
               active={paged ? here === 0 : undefined}
-              image={exhibitions.photography.entranceImage ?? (first?.kind === "photo" ? first.image.src : undefined)}
+              image={
+                exhibitions.photography.entranceImage ?? (firstPhoto && hasCloudinary ? cldUrl(firstPhoto.id, 2400) : undefined)
+              }
             />
           );
         }
         if (type === "video") {
-          const text = entranceText(type, projects, works);
+          const text = entranceText(type, tapeFilms, works);
           return (
             <TapeEntrance
               eyebrow={text.eyebrow}
               title={text.title}
               subtitle={text.line}
-              films={projects}
+              films={tapeFilms}
               onEnter={works > 0 ? () => goTo(1, true) : undefined}
               active={paged ? here === 0 : undefined}
             />
@@ -348,18 +529,49 @@ export function Exhibition({ type, projects, enabled, onOpen, jump, transition =
         return (
           <Entrance
             type={type}
-            projects={projects}
+            projects={type === "photography" ? rooms : projects}
             works={works}
             onEnter={() => goTo(1)}
           />
         );
       }
       case "room":
-        return <Room wall={wall} />;
-      case "video":
-        return <VideoWork wall={wall} onOpen={onOpen} load={!paged || near.has(i)} eager={paged} />;
-      case "photo":
-        return <PhotoWork wall={wall} onOpen={onOpen} load={!paged || near.has(i)} eager={paged} />;
+        return (
+          <RoomWall
+            room={wall.room}
+            label={wall.label}
+            photos={wall.photos}
+            onOpen={(index) => onOpen(roomProject(wall.room, wall.roomNo), index)}
+            load={!paged || near.has(i)}
+            eager={paged}
+            first={wall.first}
+          />
+        );
+      case "film":
+      case "vertical": {
+        const Work = wall.kind === "film" ? FilmWork : VerticalWork;
+        return (
+          <Work
+            video={wall.video}
+            num={wall.num}
+            hang={wall.hang}
+            onOpen={() => onOpenVideo?.([wall.video], 0)}
+            load={!paged || near.has(i)}
+            current={i === here}
+          />
+        );
+      }
+      case "reels":
+        return (
+          <ReelsWall
+            title={wall.title}
+            desc={wall.desc}
+            videos={wall.videos}
+            onOpen={(index) => onOpenVideo?.(wall.videos, index)}
+            load={!paged || near.has(i)}
+            current={i === here}
+          />
+        );
       case "exit":
         return (
           <div className="exit" data-inner="" data-blur="0.6">
@@ -406,6 +618,13 @@ export function Exhibition({ type, projects, enabled, onOpen, jump, transition =
                 wallRef(i)(el);
               }}
               data-index={i}
+              data-category={
+                wall.kind === "room"
+                  ? wall.room.categoryId
+                  : wall.kind === "film" || wall.kind === "vertical"
+                    ? wall.video.categoryId
+                    : undefined
+              }
               className={`wall wall--${wall.kind} ${i === here ? "is-here" : ""}`}
               aria-label={wall.place}
               tabIndex={paged ? -1 : undefined}
@@ -463,7 +682,7 @@ export function Exhibition({ type, projects, enabled, onOpen, jump, transition =
 /* ───────────────────────── Walls ───────────────────────── */
 
 /** The entrance wall's words, worked out from the exhibition's data. */
-function entranceText(type: ProjectType, projects: Project[], works: number) {
+function entranceText(type: ProjectType, projects: { year?: string }[], works: number) {
   const isVideo = type === "video";
   const years = yearSpan(projects);
   const eyebrow = [isVideo ? "Selected films" : "Selected photographs", years].filter(Boolean).join(" · ");
@@ -476,7 +695,7 @@ function entranceText(type: ProjectType, projects: Project[], works: number) {
   return { eyebrow, title: isVideo ? "Videos" : "Photography", line };
 }
 
-function Entrance({ type, projects, works, onEnter }: { type: ProjectType; projects: Project[]; works: number; onEnter: () => void }) {
+function Entrance({ type, projects, works, onEnter }: { type: ProjectType; projects: { year?: string }[]; works: number; onEnter: () => void }) {
   const { eyebrow, title, line } = entranceText(type, projects, works);
 
   return (
@@ -494,201 +713,6 @@ function Entrance({ type, projects, works, onEnter }: { type: ProjectType; proje
           </button>
         </>
       )}
-    </div>
-  );
-}
-
-function Room({ wall }: { wall: Extract<Wall, { kind: "room" }> }) {
-  const p = wall.project;
-  const meta = [p.category, p.location, p.client, p.year, `${pad(wall.photos)} ${wall.photos === 1 ? "photograph" : "photographs"}`]
-    .filter(Boolean)
-    .join(" · ");
-  return (
-    <div className="room" data-inner="" data-blur="0.6">
-      <div className="room__head">
-        <span className="smallcaps room__no" data-ln="">
-          Room {roman(wall.room)}
-        </span>
-        <h2 className="display room__title" data-ln="">
-          {p.title}
-        </h2>
-      </div>
-      <div className="room__body">
-        {p.description && (
-          <p className="room__note" data-ln="">
-            {p.description}
-          </p>
-        )}
-        <p className="smallcaps room__meta" data-ln="">
-          {meta}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function VideoWork({
-  wall,
-  onOpen,
-  load,
-  eager,
-}: {
-  wall: Extract<Wall, { kind: "video" }>;
-  onOpen: Props["onOpen"];
-  /** False keeps the poster unrequested (reel: walls more than one step away). */
-  load: boolean;
-  /** Fetch the poster straight away (reel: the walls are never off-screen to the browser). */
-  eager: boolean;
-}) {
-  const p = wall.project;
-  const credits = [
-    ["Client", p.client],
-    ["Director", p.director],
-    ["Year", p.year],
-  ].filter(([, v]) => v) as [string, string][];
-
-  return (
-    <div className={`hang hang--${wall.hang}`}>
-      <div className="film">
-        <button
-          type="button"
-          className="print print--film"
-          onClick={() => onOpen(p)}
-          aria-label={`Play ${p.title}`}
-          data-wall-focus=""
-        >
-          <span className="print__img">
-            <MediaImage
-              key={load ? "poster" : "waiting"}
-              src={load ? p.thumbnail : undefined}
-              alt=""
-              seed={p.id}
-              tone={p.placeholderColor}
-              sizes="(max-width: 760px) 100vw, 64vw"
-              eager={eager || undefined}
-              art
-            />
-          </span>
-          <span className="smallcaps print__cue">Play</span>
-        </button>
-      </div>
-      <div className="label">
-        <span className="smallcaps label__num" data-ln="">
-          {pad(wall.num)}
-        </span>
-        <div className="label__body">
-          <h2 className="label__title" data-ln="">
-            {p.title}
-          </h2>
-          <p className="smallcaps label__cat" data-ln="">
-            {p.category}
-          </p>
-          {credits.length > 0 && (
-            <dl className="label__rule label__credits smallcaps" data-ln="">
-              {credits.map(([k, v]) => (
-                <div key={k}>
-                  <dt>{k}</dt>
-                  <dd>{v}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function PhotoWork({
-  wall,
-  onOpen,
-  load,
-  eager,
-}: {
-  wall: Extract<Wall, { kind: "photo" }>;
-  onOpen: Props["onOpen"];
-  /** False keeps the photo unrequested (paged: walls more than one step away). */
-  load: boolean;
-  /** Fetch straight away (paged: the walls are never off-screen to the browser). */
-  eager: boolean;
-}) {
-  const p = wall.project;
-  const softUrl = load ? resolveMediaUrl(wall.image.src) : undefined;
-  const [shape, setShape] = useState<Shape>(wall.fallback);
-  const title = photoTitle(wall);
-  const placeYear = [p.location, p.year].filter(Boolean).join(", ");
-
-  return (
-    <div className={`hang hang--${wall.hang}`} data-inner="">
-      {/* the shot carries the print's size; the lens is what blurs, so the edges soften too */}
-      <div className={`shot print--${shape}`}>
-        <div className="shot__lens" data-blur="1">
-          <button
-            type="button"
-            className="print"
-            onClick={() => onOpen(p, wall.index)}
-            aria-label={`View ${title}`}
-            data-wall-focus=""
-          >
-            <span className="print__img">
-              <MediaImage
-                key={load ? "photo" : "waiting"}
-                src={load ? wall.image.src : undefined}
-                alt={title}
-                seed={`${p.id}-${wall.index}`}
-                tone={p.placeholderColor}
-                sizes="(max-width: 760px) 100vw, 70vw"
-                eager={eager || undefined}
-                art
-                onNaturalSize={(w, h) => h > 0 && setShape(shapeFromRatio(w / h))}
-              />
-            </span>
-            {/* touch devices: a statically blurred copy, faded in instead of animating a filter */}
-            {eager && softUrl && (
-              <span className="print__soft" aria-hidden="true">
-                <Image
-                  src={softUrl}
-                  alt=""
-                  fill
-                  sizes="(max-width: 760px) 100vw, 70vw"
-                  loading="lazy"
-                  unoptimized={isRemoteMedia(softUrl)}
-                  draggable={false}
-                />
-              </span>
-            )}
-          </button>
-        </div>
-        <span className="fb tl" aria-hidden="true" />
-        <span className="fb tr" aria-hidden="true" />
-        <span className="fb bl" aria-hidden="true" />
-        <span className="fb br" aria-hidden="true" />
-      </div>
-      <div className="label">
-        <span className="smallcaps label__num" data-ln="">
-          {pad(wall.num)}
-        </span>
-        <div className="label__body">
-          <h2 className="label__title" data-ln="">
-            {title}
-          </h2>
-          {wall.image.caption && (
-            <p className="label__caption" data-ln="">
-              {wall.image.caption}
-            </p>
-          )}
-          {placeYear && (
-            <p className="label__place" data-ln="">
-              {placeYear}
-            </p>
-          )}
-          {wall.image.exposure && (
-            <p className="smallcaps label__rule label__exposure" data-ln="">
-              {wall.image.exposure}
-            </p>
-          )}
-        </div>
-      </div>
     </div>
   );
 }
