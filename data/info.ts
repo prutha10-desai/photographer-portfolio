@@ -27,17 +27,22 @@ export interface Polaroid {
   inset: number;
   /** Optional photo, e.g. "/media/info/on-set.jpg". */
   src?: string;
+  /**
+   * Phones (≤ 640px): the print's top-left corner as fractions of the screen,
+   * in a band above or below the text; null hides it on phones.
+   */
+  phone: { x: number; y: number } | null;
 }
 
 const polaroids: readonly Polaroid[] = [
-  { caption: "Behind the lens",      side: "L", y: 0.17, w: 200, h: 240, rot: -6, tone: "#7A3C3C", delay: -1,   inset: 0.3 },
-  { caption: "Location scout",       side: "L", y: 0.42, w: 210, h: 150, rot:  4, tone: "#6F8A5F", delay: -2.5, inset: 0.75 },
-  { caption: "On set · Golden Hour", side: "L", y: 0.64, w: 230, h: 160, rot:  5, tone: "#21364F", delay: -4,   inset: 0.2 },
-  { caption: "Night Market",         side: "L", y: 0.88, w: 170, h: 130, rot: -9, tone: "#8B7B66", delay: -6.5, inset: 0.65 },
-  { caption: "The Atelier · BTS",    side: "R", y: 0.15, w: 220, h: 160, rot:  6, tone: "#4B4038", delay: -5,   inset: 0.7 },
-  { caption: "Self portrait",        side: "R", y: 0.4,  w: 180, h: 230, rot: -4, tone: "#2B2622", delay: -3,   inset: 0.25 },
-  { caption: "Colour suite",         side: "R", y: 0.66, w: 240, h: 170, rot: -3, tone: "#5C5F63", delay: -7.5, inset: 0.6 },
-  { caption: "Wedding day",          side: "R", y: 0.89, w: 170, h: 125, rot:  8, tone: "#3D4A3F", delay: -8,   inset: 0.3 },
+  { caption: "Behind the lens",      side: "L", y: 0.17, w: 200, h: 240, rot: -6, tone: "#7A3C3C", delay: -1,   inset: 0.3, phone: { x: -0.06, y: 0.06 } },
+  { caption: "Location scout",       side: "L", y: 0.42, w: 210, h: 150, rot:  4, tone: "#6F8A5F", delay: -2.5, inset: 0.75, phone: { x: 0.3, y: 0.07 } },
+  { caption: "On set · Golden Hour", side: "L", y: 0.64, w: 230, h: 160, rot:  5, tone: "#21364F", delay: -4,   inset: 0.2, phone: { x: -0.02, y: 0.79 } },
+  { caption: "Night Market",         side: "L", y: 0.88, w: 170, h: 130, rot: -9, tone: "#8B7B66", delay: -6.5, inset: 0.65, phone: null },
+  { caption: "The Atelier · BTS",    side: "R", y: 0.15, w: 220, h: 160, rot:  6, tone: "#4B4038", delay: -5,   inset: 0.7, phone: { x: 0.6, y: 0.09 } },
+  { caption: "Self portrait",        side: "R", y: 0.4,  w: 180, h: 230, rot: -4, tone: "#2B2622", delay: -3,   inset: 0.25, phone: { x: 0.78, y: 0.14 } },
+  { caption: "Colour suite",         side: "R", y: 0.66, w: 240, h: 170, rot: -3, tone: "#5C5F63", delay: -7.5, inset: 0.6, phone: { x: 0.52, y: 0.81 } },
+  { caption: "Wedding day",          side: "R", y: 0.89, w: 170, h: 125, rot:  8, tone: "#3D4A3F", delay: -8,   inset: 0.3, phone: null },
 ];
 
 export const info = {
