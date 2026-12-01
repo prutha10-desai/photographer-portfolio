@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { ExhibitionView } from "@/components/ExhibitionView";
-import { projectService } from "@/lib/projectService";
+import { rooms } from "@/data/photography";
 
 export const metadata: Metadata = { title: "Photography" };
 
-export default async function PhotographyPage() {
-  const projects = await projectService.getProjectsByType("photography");
-  return <ExhibitionView type="photography" projects={projects} transition="rack" />;
+const NO_PROJECTS: never[] = [];
+
+/** The photography rooms (data/photography.ts), served from Cloudinary. */
+export default function PhotographyPage() {
+  return <ExhibitionView type="photography" projects={NO_PROJECTS} rooms={rooms} transition="rack" />;
 }
