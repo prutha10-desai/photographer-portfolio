@@ -10,6 +10,8 @@ export type ProjectType = "video" | "photography";
 /** A photograph with optional details. A plain path string works too. */
 export interface ProjectImage {
   src: string;
+  /** A Cloudinary public id (photography rooms): used instead of `src`. */
+  id?: string;
   /** Shown on the exhibition label (otherwise "Project Title, 02"). */
   title?: string;
   /** A short line under the title. */
@@ -24,6 +26,8 @@ export interface Project {
   title: string;
   /** Shown in small caps, e.g. "WEDDING FILM". */
   category: string;
+  /** One of the ids in `data/categories.ts`, e.g. "portraits". Home's category index links to it. */
+  categoryId: string;
   type: ProjectType;
 
   /** Lightweight preview image used in the gallery (WebP / JPG / PNG). */
