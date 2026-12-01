@@ -8,6 +8,11 @@ import { info, type Polaroid } from "@/data/info";
 const IDLE_MS = 2500;
 /** Each frame the light covers this share of the distance to its target. */
 const EASE = 0.18;
+const PHONE = "(max-width: 640px)";
+const TABLET = "(max-width: 1024px)";
+/** Largest print scale on tablets and phones (desktop: full size). */
+const TABLET_SCALE = 0.78;
+const PHONE_SCALE = 0.5;
 
 interface Props {
   /** The portrait: polaroids are kept out of a column as wide as it. */
@@ -32,26 +37,45 @@ export function Darkroom({ portraitRef, layerRef }: Props) {
     const portrait = portraitRef.current;
     if (!layer || !portrait) return;
 
+    const phoneQuery = window.matchMedia(PHONE);
+    const tabletQuery = window.matchMedia(TABLET);
+
     const layout = () => {
       const vw = layer.clientWidth;
       const vh = layer.clientHeight;
       const pw = portrait.getBoundingClientRect().width;
-      const gutter = window.matchMedia("(max-width: 640px)").matches ? 14 : 44;
+      const phone = phoneQuery.matches;
+      const gutter = phone ? 14 : 44;
       const band = Math.max(0, (vw - pw) / 2 - gutter);
       const slot = vh / 4;
+      // prints never grow past this: full size on desktop, smaller on tablets and phones
+      const cap = phone ? PHONE_SCALE : tabletQuery.matches ? TABLET_SCALE : 1;
 
       info.polaroids.forEach((p, i) => {
         const el = cardRefs.current[i];
         if (!el) return;
+        const fw0 = p.w + 24;
+        const fh0 = p.h + 12 + 46;
+
+        // phones: a band of prints above the text and one below it, at fixed spots (some prints sit out)
+        if (phone) {
+          el.hidden = !p.phone;
+          if (!p.phone) return;
+          // positions are the print's top-left corner; it shrinks about its centre
+          el.style.transform = `translate(${(p.phone.x * vw).toFixed(1)}px, ${(p.phone.y * vh).toFixed(1)}px) rotate(${p.rot}deg) scale(${cap})`;
+          return;
+        }
+        el.hidden = false;
+
         const r = (p.rot * Math.PI) / 180;
         const cos = Math.abs(Math.cos(r));
         const sin = Math.abs(Math.sin(r));
-        const fw = p.w + 24;
-        const fh = p.h + 12 + 46;
+        const fw = fw0;
+        const fh = fh0;
         const bw = fw * cos + fh * sin;
         const bh = fw * sin + fh * cos + 24; // + the float travel
 
-        let s = Math.min(1, (0.96 * band) / bw, (0.92 * slot) / bh);
+        let s = Math.min(cap, (0.96 * band) / bw, (0.92 * slot) / bh);
         // too narrow: show half-size prints peeking in from the edge, inner edge on the keep-out line
         const peek = s < 0.5;
         if (peek) s = Math.min(0.5, (0.92 * slot) / bh);
@@ -75,10 +99,14 @@ export function Darkroom({ portraitRef, layerRef }: Props) {
     ro.observe(portrait);
     ro.observe(layer);
     window.addEventListener("resize", schedule);
+    phoneQuery.addEventListener("change", schedule);
+    tabletQuery.addEventListener("change", schedule);
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
       window.removeEventListener("resize", schedule);
+      phoneQuery.removeEventListener("change", schedule);
+      tabletQuery.removeEventListener("change", schedule);
     };
   }, [layerRef, portraitRef]);
 
