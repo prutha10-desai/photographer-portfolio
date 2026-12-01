@@ -129,12 +129,19 @@ export function FocusEntrance({ eyebrow, title, subtitle, onEnter, image, active
       raf = requestAnimationFrame(tick);
     };
 
-    const onMove = (e: PointerEvent) => {
-      // a finger dragging sideways would fight the vertical scroll: touch uses the auto-rack
-      if (e.pointerType === "touch") return;
-      target = Math.min(1, Math.max(0, (e.clientX - left) / width));
+    const aim = (x: number) => {
+      target = Math.min(1, Math.max(0, (x - left) / width));
       lastInput = performance.now();
       holdUntil.current = 0;
+    };
+    const onMove = (e: PointerEvent) => {
+      // fingers come in through the touch events below (pointer events stop once a pan starts)
+      if (e.pointerType === "touch") return;
+      aim(e.clientX);
+    };
+    const onTouch = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (t) aim(t.clientX);
     };
 
     let running = false;
@@ -146,10 +153,14 @@ export function FocusEntrance({ eyebrow, title, subtitle, onEnter, image, active
         measure();
         lastInput = performance.now();
         el.addEventListener("pointermove", onMove, { passive: true });
+        el.addEventListener("touchstart", onTouch, { passive: true });
+        el.addEventListener("touchmove", onTouch, { passive: true });
         window.addEventListener("resize", measure);
         raf = requestAnimationFrame(tick);
       } else {
         el.removeEventListener("pointermove", onMove);
+        el.removeEventListener("touchstart", onTouch);
+        el.removeEventListener("touchmove", onTouch);
         window.removeEventListener("resize", measure);
         cancelAnimationFrame(raf);
         raf = 0;
@@ -277,7 +288,8 @@ export function FocusEntrance({ eyebrow, title, subtitle, onEnter, image, active
           </span>
         </div>
         <p className="xs fe__caption">
-          Move across to pull focus · <span ref={state}>In focus</span>
+          <span className="fine">Move across to pull focus</span>
+          <span className="coarse">Drag across to pull focus</span> · <span ref={state}>In focus</span>
         </p>
       </div>
     </div>
