@@ -3,8 +3,8 @@
 import { useEffect, useState, type RefObject } from "react";
 
 interface Props {
-  /** The exhibition's own scroll container (`.exhibition`), not the window. */
-  scroller: RefObject<HTMLElement | null>;
+  /** The exhibition's own scroll container (`.exhibition`), not the window. Not needed with `onTop`. */
+  scroller?: RefObject<HTMLElement | null>;
   /** Hide while a modal or the Index covers the page. */
   hidden?: boolean;
   /**
@@ -13,17 +13,25 @@ interface Props {
    */
   shown?: boolean;
   onTop?: () => void;
+  /**
+   * "fixed" (default): floats bottom-right and shows once the walk has moved on.
+   * "inline": sits in the page's flow, always visible; `onTop` does the work.
+   */
+  variant?: "fixed" | "inline";
+  /** Spoken name (default "Back to the entrance"). */
+  label?: string;
 }
 
 const SHOW_AFTER = 120;
 
 /** Round button that walks back to the entrance wall and focuses its ENTER. */
-export function BackToTop({ scroller, hidden = false, shown, onTop }: Props) {
+export function BackToTop({ scroller, hidden = false, shown, onTop, variant = "fixed", label = "Back to the entrance" }: Props) {
   const [scrolled, setScrolled] = useState(false);
-  const external = shown !== undefined;
+  const inline = variant === "inline";
+  const external = inline || shown !== undefined;
 
   useEffect(() => {
-    const s = scroller.current;
+    const s = scroller?.current;
     if (!s || external) return;
     let raf = 0;
     const check = () => {
@@ -41,14 +49,14 @@ export function BackToTop({ scroller, hidden = false, shown, onTop }: Props) {
     };
   }, [scroller, external]);
 
-  const visible = (external ? shown : scrolled) && !hidden;
+  const visible = inline || ((external ? shown : scrolled) && !hidden);
 
   const toTop = () => {
     if (onTop) {
       onTop();
       return;
     }
-    const s = scroller.current;
+    const s = scroller?.current;
     if (!s) return;
     const focusEnter = () => {
       const enter = s.querySelector<HTMLElement>("[data-entrance-enter]");
@@ -76,8 +84,8 @@ export function BackToTop({ scroller, hidden = false, shown, onTop }: Props) {
   return (
     <button
       type="button"
-      className={`totop ${visible ? "is-visible" : ""}`}
-      aria-label="Back to the entrance"
+      className={`totop ${inline ? "totop--inline" : ""} ${visible ? "is-visible" : ""}`}
+      aria-label={label}
       tabIndex={visible ? undefined : -1}
       aria-hidden={visible ? undefined : true}
       onClick={toTop}
