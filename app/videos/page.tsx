@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { ExhibitionView } from "@/components/ExhibitionView";
-import { projectService } from "@/lib/projectService";
+import { walls } from "@/data/videos";
 
 export const metadata: Metadata = { title: "Videos" };
 
-export default async function VideosPage() {
-  const projects = await projectService.getProjectsByType("video");
-  return <ExhibitionView type="video" projects={projects} transition="reel" />;
+const NO_PROJECTS: never[] = [];
+
+/** The Film Reel (data/videos.ts), served from Cloudinary. */
+export default function VideosPage() {
+  return <ExhibitionView type="video" projects={NO_PROJECTS} videoWalls={walls} transition="reel" />;
 }
