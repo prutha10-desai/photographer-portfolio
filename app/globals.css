@@ -88,7 +88,9 @@ button {
   line-height: 1;
 }
 
-.link{position:relative;padding:4px 0;transition:opacity .4s var(--ease)} .link:hover{opacity:.55}
+.link{position:relative;padding:4px 0;transition:opacity .4s var(--ease)}
+/* hover only where there is one: on touch :hover sticks after a tap and would leave the link dimmed */
+@media (hover:hover){.link:hover{opacity:.55}}
 .link.is-current::after{content:"";position:absolute;left:0;right:var(--track);bottom:0;height:1px;background:currentColor}
 
 @keyframes page-in {
@@ -161,8 +163,10 @@ button {
   padding-left: 0.55em;
   transition: opacity 0.4s var(--ease);
 }
-.nav__name a:hover {
-  opacity: 0.6;
+@media (hover: hover) {
+  .nav__name a:hover {
+    opacity: 0.6;
+  }
 }
 
 /* ───────────────────────── Caption ───────────────────────── */
@@ -260,27 +264,78 @@ button {
   background: transparent;
 }
 
-/* ───────────────────────── Responsive ───────────────────────── */
+/* ───────────────────────── Hint text: pointer vs touch ─────────────────────────
+   Any hint that names a gesture ships both versions; touch screens get the second. */
+.coarse {
+  display: none;
+}
+@media (hover: none) {
+  .fine {
+    display: none;
+  }
+  .coarse {
+    display: inline;
+  }
+}
+
+/* ───────────────────────── Responsive ─────────────────────────
+   Tablet ≤ 1024px · phone ≤ 640px · phone held sideways: landscape and ≤ 560px tall. */
 @media (max-width:640px){:root{--xs:9.5px;--edge:16px}}
 @media (max-width: 640px) {
-  .nav__left {
+  /* both link groups stack; the name shrinks so it never meets them */
+  .nav {
+    gap: 12px;
+  }
+  .nav__left,
+  .nav__right {
     flex-direction: column;
-    align-items: flex-start;
     gap: 6px;
     margin-top: 2px;
   }
+  .nav__left {
+    align-items: flex-start;
+  }
   .nav__right {
-    margin-top: 2px;
+    align-items: flex-end;
   }
   .nav__name {
-    font-size: 15px;
+    font-size: 12px;
+    letter-spacing: 0.42em;
+  }
+  .nav__name a {
+    padding-left: 0.42em;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .nav__name {
+    font-size: 13px;
     letter-spacing: 0.45em;
   }
   .nav__name a {
     padding-left: 0.45em;
   }
-  .caption {
-    bottom: 13%;
+}
+
+/* fingers: every nav link at least 44px tall; the header moves up to make up for it */
+@media (pointer: coarse) {
+  .nav {
+    padding-top: calc(var(--edge) - 12px);
+  }
+  .nav .link {
+    padding: 12px 0;
+  }
+  .nav .link.is-current::after {
+    bottom: 8px;
+  }
+  .nav__left,
+  .nav__right {
+    gap: 0 1.35em;
+  }
+}
+@media (pointer: coarse) and (max-width: 640px) {
+  .nav__left,
+  .nav__right {
+    gap: 0;
   }
 }
 
