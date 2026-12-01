@@ -1,0 +1,184 @@
+/* ───────────────────────── Home: Category Index ─────────────────────────
+   "Go straight to a room", below the Salon Wall (CategoryIndex.tsx).
+   Desktop / tablet: Home's third scene (.qa--scene), moved in by HomeStage.
+   Phones / touch: the end of the Salon Wall's scroll column (.qa--column). */
+
+.qa {
+  background: var(--bg);
+  padding: 0 var(--edge) 48px;
+  min-height: 100svh;
+  box-sizing: border-box;
+}
+.stage > .qa--scene {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.qa__muted {
+  color: var(--muted);
+}
+
+/* 1 · seam from the wall */
+.qa__seam {
+  position: relative;
+  height: 120px;
+  margin: 0 calc(var(--edge) * -1);
+  background: linear-gradient(180deg, #151413, #0b0b0b);
+}
+.qa__seam-label {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+/* 2 · header */
+.qa__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  padding: 56px 0 44px;
+}
+.qa__eyebrow {
+  margin-bottom: 18px;
+}
+.qa__title {
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(44px, 5vw, 72px);
+  line-height: 0.95;
+  margin: 0;
+}
+.qa__title:focus,
+.qa__title:focus-visible {
+  outline: none; /* focused by script after the move, never by Tab */
+}
+.qa__counts {
+  line-height: 1.7;
+}
+
+/* 3 · two columns */
+.qa__cols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px 72px;
+}
+.qa__col {
+  flex: 1 1 440px;
+  min-width: 0;
+}
+.qa__col-head {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(242, 238, 230, 0.42);
+}
+
+/* 4 · a row */
+.qa-row{display:flex;align-items:baseline;gap:18px;padding:18px 0 16px;border-bottom:1px solid var(--hair);transition:opacity .5s var(--ease)}
+@media (hover:hover){.qa-list:hover .qa-row{opacity:.32}.qa-list:hover .qa-row:hover{opacity:1}}
+.qa-row:focus-visible{opacity:1}
+.qa-row:focus-visible{outline:1px solid var(--ink);outline-offset:4px}
+.qa-row__no{width:22px;flex:none}
+.qa-row__name{font-style:italic;font-weight:400;font-size:clamp(34px,3.6vw,52px);line-height:1;letter-spacing:-.01em;
+  transition:transform .7s var(--ease-out)}
+.qa-row:focus-visible .qa-row__name{transform:translateX(14px)}
+.qa-row__fill{flex:1 1 auto;height:1px;align-self:center;background:linear-gradient(90deg,var(--hair),transparent);
+  transform-origin:left;transform:scaleX(.35);transition:transform .8s var(--ease-out)}
+.qa-row:focus-visible .qa-row__fill{transform:scaleX(1)}
+.qa-row__arw{width:22px;height:22px;flex:none;align-self:center;color:var(--muted);transition:transform .6s var(--ease-out),color .4s var(--ease)}
+.qa-row:focus-visible .qa-row__arw{transform:translateX(6px);color:var(--rec)}
+@media (hover:hover){
+  .qa-row:hover .qa-row__name{transform:translateX(14px)}
+  .qa-row:hover .qa-row__fill{transform:scaleX(1)}
+  .qa-row:hover .qa-row__arw{transform:translateX(6px);color:var(--rec)}
+}
+/* column: rows below the fold wait to rise in */
+.qa-row.is-waiting{opacity:0}
+
+/* 5 · footer */
+.qa__end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 64px;
+}
+.qa__credit {
+  display: block;
+  text-align: center;
+  padding-top: 36px;
+  margin-top: 28px;
+  border-top: 1px solid var(--hair);
+}
+
+/* phones */
+@media (max-width: 760px) {
+  .qa__seam-label {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .qa__head {
+    padding: 40px 0 32px;
+  }
+  .qa__cols {
+    gap: 48px;
+  }
+  .qa__col {
+    flex-basis: 100%;
+  }
+  .qa-row {
+    gap: 14px;
+  }
+  .qa-row__name {
+    min-width: 0;
+    font-size: clamp(28px, 8.6vw, 38px);
+    overflow-wrap: anywhere;
+  }
+  .qa__end {
+    justify-content: center;
+    text-align: center;
+  }
+}
+/* the column: the index is the end of the wall's scroll */
+.qa--column {
+  padding-bottom: 48px;
+}
+
+/* a returning visitor on a fresh load, last seen on the index: show it before React starts */
+/* (not the phone column: SalonWall's COLUMN query, inverted) */
+@media (min-width: 641px) and (orientation: portrait), (min-width: 641px) and (min-height: 561px) {
+  html[data-entered][data-scene="categories"] .stage > .salon {
+    visibility: hidden;
+  }
+  html[data-entered][data-scene="categories"] .stage > .qa--scene {
+    visibility: visible;
+  }
+}
+
+/* reduced motion: no slides, nudges or fills; dimming and colour stay */
+@media (prefers-reduced-motion: reduce) {
+  .qa-row__name,
+  .qa-row__fill,
+  .qa-row__arw {
+    transition-property: color;
+  }
+  .qa-row:hover .qa-row__name,
+  .qa-row:focus-visible .qa-row__name,
+  .qa-row:hover .qa-row__arw,
+  .qa-row:focus-visible .qa-row__arw {
+    transform: none;
+  }
+  .qa-row:hover .qa-row__fill,
+  .qa-row:focus-visible .qa-row__fill {
+    transform: scaleX(.35);
+  }
+}
