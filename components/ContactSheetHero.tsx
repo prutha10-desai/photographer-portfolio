@@ -35,6 +35,8 @@ interface Props {
   /** Input is live (false while hidden, mid-move, or under a project). */
   active: boolean;
   onEnter: (via?: Via) => void;
+  /** Touch: the second tap on a selected frame opens its project. */
+  onOpen?: (project: Project) => void;
   ref?: Ref<HeroHandle>;
 }
 /**
@@ -50,16 +52,20 @@ const watchWide = (onChange: () => void) => {
 const isWide = () => window.matchMedia(WIDE).matches;
 /** The REC timecode is hidden on phones, so it has no need to tick there. */
 const PHONE = "(max-width: 640px)";
+/** No hover: a tap selects a frame first (caption + PLAY / VIEW), a second tap opens it. */
+const TOUCH = "(hover: none)";
 const FPS = 24;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const timecode = (frames: number) =>
   `00:${pad(Math.floor(frames / (FPS * 60)) % 60)}:${pad(Math.floor(frames / FPS) % 60)}:${pad(frames % FPS)}`;
 
-export function ContactSheetHero({ projects, hidden, active, onEnter, ref }: Props) {
+export function ContactSheetHero({ projects, hidden, active, onEnter, onOpen, ref }: Props) {
   const copies = useSyncExternalStore(watchWide, isWide, () => false) ? 4 : 2;
 
   const [hovered, setHovered] = useState<Project | null>(null);
+  /** Touch: the frame picked by the first tap ("A3", "B0"…), so its twin in the other strip isn't. */
+  const [selected, setSelected] = useState<string | null>(null);
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const clockRef = useRef<HTMLSpanElement | null>(null);
@@ -83,8 +89,16 @@ export function ContactSheetHero({ projects, hidden, active, onEnter, ref }: Pro
   const enter = (via?: Via) => {
     if (!active) return;
     setHovered(null);
+    setSelected(null);
     onEnter(via);
   };
+
+  // leaving the hero drops the selection
+  useEffect(() => {
+    if (active) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset when the hero goes inactive
+    setSelected(null);
+  }, [active]);
 
   // Enter / ↓ / PageDown / Space enter the gallery, and so does a click anywhere
   // that isn't on a link or control (the nav keeps working as normal)
@@ -211,10 +225,25 @@ export function ContactSheetHero({ projects, hidden, active, onEnter, ref }: Pro
     press.current = null;
   };
 
-  /** Clicking a frame enters the gallery too. */
-  const pickFrame = () => {
+  /**
+   * Clicking a frame enters the gallery too. On touch the first tap selects
+   * the frame (caption + PLAY / VIEW cue) and the second tap opens it.
+   */
+  const pickFrame = (p: Project, key: string) => {
     if (dragged.current) {
       dragged.current = false;
+      return;
+    }
+    if (onOpen && window.matchMedia(TOUCH).matches) {
+      if (!active) return;
+      if (selected === key) {
+        setSelected(null);
+        setHovered(null);
+        onOpen(p);
+      } else {
+        setSelected(key);
+        setHovered(p);
+      }
       return;
     }
     enter();
@@ -230,20 +259,23 @@ export function ContactSheetHero({ projects, hidden, active, onEnter, ref }: Pro
       const index = (k + offset) % n;
       const p = projects[index];
       const reachable = letter === "A" && k < n && inHero;
+      const key = `${letter}${k}`;
+      const isSelected = selected === key;
       frames.push(
         <button
           key={k}
           type="button"
-          className="frame"
+          className={`frame ${isSelected ? "is-selected" : ""}`}
           data-index={index}
           tabIndex={reachable ? 0 : -1}
           aria-hidden={k >= n ? true : undefined}
           aria-label={`${p.title} — ${p.category}`}
-          onClick={pickFrame}
+          aria-pressed={selected ? isSelected : undefined}
+          onClick={() => pickFrame(p, key)}
           onPointerEnter={(e) => e.pointerType === "mouse" && inHero && setHovered(p)}
-          onPointerLeave={() => setHovered(null)}
-          onFocus={() => inHero && setHovered(p)}
-          onBlur={() => setHovered(null)}
+          onPointerLeave={(e) => e.pointerType === "mouse" && setHovered(null)}
+          onFocus={() => inHero && !selected && setHovered(p)}
+          onBlur={() => !selected && setHovered(null)}
         >
           <span className="frame__img">
             <MediaImage
@@ -251,9 +283,12 @@ export function ContactSheetHero({ projects, hidden, active, onEnter, ref }: Pro
               alt=""
               seed={p.id}
               tone={p.placeholderColor}
-              sizes="(max-width: 640px) 200px, 300px"
+              sizes="(max-width: 640px) 168px, (max-width: 1024px) 240px, 300px"
               eager={letter === "A" && k < 4}
             />
+          </span>
+          <span className="frame__cue xs" aria-hidden="true">
+            {p.type === "video" ? "Play" : "View"}
           </span>
           <span className="frame__no xs">
             {pad(index + 1)}
@@ -284,6 +319,7 @@ export function ContactSheetHero({ projects, hidden, active, onEnter, ref }: Pro
       ref={sectionRef}
       className="hero scene"
       data-hidden={hidden}
+      data-selected={selected ? "" : undefined}
       inert={hidden}
       aria-label="Contact sheet of selected works"
       onWheel={onWheel}
