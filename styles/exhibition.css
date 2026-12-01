@@ -217,8 +217,10 @@
   text-shadow: 0 0 18px rgba(0, 0, 0, 0.35);
   transition: letter-spacing 0.6s var(--ease-out);
 }
-.print:hover .print__cue {
-  letter-spacing: 0.3em;
+@media (hover: hover) {
+  .print:hover .print__cue {
+    letter-spacing: 0.3em;
+  }
 }
 
 .label {
@@ -409,6 +411,49 @@
   }
 }
 
+/* ───────── Phone held sideways: short walls ───────── */
+@media (orientation: landscape) and (max-height: 560px) {
+  .wall {
+    --h: calc(100svh - 150px);
+    padding: 64px var(--edge) 40px;
+  }
+  .entrance__title {
+    font-size: clamp(48px, 22svh, 110px);
+  }
+  .room__title {
+    font-size: clamp(40px, 18svh, 96px);
+  }
+  .room__body {
+    margin-top: 16px;
+  }
+  .room__note {
+    font-size: 16px;
+    margin-bottom: 10px;
+  }
+  .exit__title {
+    font-size: clamp(40px, 16svh, 90px);
+  }
+  .exit__links {
+    margin-top: 20px;
+  }
+  .label__num {
+    margin-bottom: 8px;
+  }
+  .label__rule {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+}
+
+/* fingers: 44px targets for the exit links */
+@media (pointer: coarse) {
+  .exit__links .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .print,
   .wall.is-here .print {
@@ -514,10 +559,15 @@
 }
 
 /* hovering a row dims the others */
-.index__list:hover .index__row {
-  opacity: 0.4;
+@media (hover: hover) {
+  .index__list:hover .index__row {
+    opacity: 0.4;
+  }
+  .index__list .index__row:hover {
+    opacity: 1;
+    padding-left: 10px;
+  }
 }
-.index__list .index__row:hover,
 .index__list .index__row:focus-visible {
   opacity: 1;
   padding-left: 10px;
@@ -547,9 +597,14 @@
     display: none;
   }
 }
-@media (hover: none) {
-  .index__list:hover .index__row {
-    opacity: 1;
+@media (pointer: coarse) {
+  .index__top .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .index__top {
+    padding-top: calc(var(--edge) - 10px);
   }
 }
 
@@ -744,6 +799,67 @@
   color: var(--muted);
 }
 
+/* Tablet */
+@media (max-width: 1024px) {
+  .fe__brackets {
+    width: 80vw;
+    height: 200px;
+  }
+  .fe__scale {
+    bottom: 72px;
+  }
+}
+/* Phone */
+@media (max-width: 640px) {
+  .fe__eyebrow {
+    margin-bottom: 20px;
+  }
+  .fe__title {
+    font-size: clamp(48px, 15vw, 64px);
+  }
+  .fe__line {
+    margin-top: 24px;
+    padding: 0 24px;
+    font-size: 18px;
+  }
+  .fe__enter {
+    margin-top: 32px;
+  }
+  .fe__brackets {
+    width: 88vw;
+    height: 140px;
+  }
+  .fe__scale {
+    bottom: 76px;
+    width: 84vw;
+  }
+}
+/* Phone held sideways: no room for the scale */
+@media (orientation: landscape) and (max-height: 560px) {
+  .fe {
+    padding: 56px var(--edge) 32px;
+  }
+  .fe__eyebrow {
+    margin-bottom: 14px;
+  }
+  .fe__title {
+    font-size: clamp(44px, 20svh, 96px);
+  }
+  .fe__line {
+    margin-top: 16px;
+    font-size: 17px;
+  }
+  .fe__enter {
+    margin-top: 20px;
+  }
+  .fe__brackets {
+    height: 120px;
+  }
+  .fe__scale {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fe__rise,
   .fe__disc {
@@ -777,6 +893,9 @@
 .totop:hover svg{transform:translateY(-3px)}
 .totop:focus-visible{outline:1px solid var(--ink);outline-offset:4px}
 @media (max-width:640px){.totop{width:44px;height:44px;bottom:calc(var(--edge) + 26px)}}
+/* inline (Home's Category Index footer): in the flow, always shown */
+.totop.totop--inline{position:static;z-index:auto;flex:none}
+.totop.totop--inline svg{width:16px;height:16px}
 
 /* ───────────────────────── Videos page: no bottom row ─────────────────────────
    The Videos exhibition drops the place / counter row, so its back-to-top
@@ -981,16 +1100,95 @@
   }
 }
 
-@media (max-width: 640px) {
+/* the TAPE line stays on one line, cut with an ellipsis */
+.te__tape {
+  right: calc(var(--edge) + 8px);
+  white-space: nowrap;
+  text-align: left;
+}
+/* Tablet */
+@media (max-width: 1024px) {
   .te__osd {
-    font-size: 22px;
+    font-size: 26px;
+  }
+  .te__mode,
+  .te__counter {
+    top: 104px;
+  }
+  .te__tape {
+    font-size: 21px;
+  }
+}
+/* Phone: a smaller OSD, and half the shake and colour fringe so the title stays readable */
+@media (max-width: 640px) {
+  .te {
+    --fringe: 2px 0 rgba(255, 60, 60, 0.5), -2px 0 rgba(60, 140, 255, 0.5);
+  }
+  .te.is-rew {
+    --fringe: 5px 0 rgba(255, 60, 60, 0.7), -5px 0 rgba(60, 140, 255, 0.7);
+  }
+  .te.is-rew .te__films {
+    animation-name: te-shake-sm;
+  }
+  .te__osd {
+    font-size: 20px;
   }
   .te__mode,
   .te__counter {
     top: 96px;
   }
   .te__tape {
+    font-size: 16px;
+  }
+  .te__eyebrow {
+    margin-bottom: 20px;
+  }
+  .te__title {
+    font-size: clamp(52px, 17vw, 72px);
+  }
+  .te__line {
+    margin-top: 24px;
+    padding: 0 24px;
     font-size: 18px;
+  }
+  .te__enter {
+    margin-top: 32px;
+  }
+}
+@keyframes te-shake-sm {
+  50% {
+    transform: translate(-7px, 1.5px) skewX(-2deg);
+  }
+}
+/* Phone held sideways */
+@media (orientation: landscape) and (max-height: 560px) {
+  .te {
+    padding: 56px var(--edge) 32px;
+  }
+  .te__mode,
+  .te__counter {
+    top: 72px;
+  }
+  .te__eyebrow {
+    margin-bottom: 14px;
+  }
+  .te__title {
+    font-size: clamp(44px, 20svh, 90px);
+  }
+  .te__line {
+    margin-top: 16px;
+    font-size: 17px;
+  }
+  .te__enter {
+    margin-top: 20px;
+  }
+}
+
+/* fingers: a bigger Enter on both entrances */
+@media (pointer: coarse) {
+  .fe__enter,
+  .te__enter {
+    padding: 8px 16px 8px calc(16px + var(--track));
   }
 }
 
@@ -1132,3 +1330,270 @@
   .focus-scale{display:none}
   .exhibition[data-transition="rack"] ~ .exh-chrome .exh-chrome__place{max-width:none}
 }
+
+/* ───────────────────────── Room walls (Photography) ─────────────────────────
+   One room per wall: the label (Room II · title · note · meta · numbered
+   captions) beside the photographs, which RoomWall hangs in justified rows
+   from their real proportions (lib/roomLayout.ts), so the frames are measured
+   in px and never crop. */
+
+.rw {
+  width: min(100%, 1480px);
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(28px, 4vw, 72px);
+}
+.rw__label {
+  min-width: 0;
+}
+.rw__no {
+  display: block;
+  color: var(--muted);
+  margin-bottom: clamp(14px, 2.4vh, 22px);
+  font-variant-numeric: tabular-nums;
+}
+.rw__title {
+  font-size: clamp(44px, 5.6vw, 100px);
+}
+.rw__desc {
+  margin-top: clamp(16px, 3vh, 26px);
+  font-weight: 400;
+  font-size: clamp(16px, 1.15vw, 19px);
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--ink) 72%, var(--bg));
+}
+.rw__meta {
+  margin-top: 14px;
+  color: var(--muted);
+}
+.rw__captions {
+  margin: clamp(16px, 3vh, 26px) 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--hair);
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.rw__cap-no {
+  font-variant-numeric: tabular-nums;
+}
+.rw__cap-title {
+  font-style: italic;
+  color: color-mix(in srgb, var(--ink) 82%, var(--bg));
+}
+
+/* the box the photographs are hung in (measured by RoomWall) */
+.rw__hang {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+.rw__lens {
+  position: absolute;
+  inset: 0;
+}
+.rw__photo {
+  position: absolute;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  cursor: pointer;
+  /* an empty frame looks intentional while its photo loads */
+  background: #141414;
+}
+.rw__photo img {
+  object-fit: contain;
+  transition: transform 1.2s var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .rw__photo:hover img {
+    transform: scale(1.025);
+  }
+}
+.rw__photo:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: 3px;
+}
+.rw__soft-frame {
+  position: absolute;
+  overflow: hidden;
+}
+.rw__brackets {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* tablets and phones: the label above, the photographs filling the rest */
+@media (max-width: 900px) {
+  .rw {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch;
+    gap: clamp(16px, 3vh, 28px);
+  }
+  .rw__label {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 18px;
+    align-items: baseline;
+  }
+  .rw__no {
+    margin: 0;
+  }
+  .rw__title {
+    font-size: clamp(36px, 8vw, 64px);
+  }
+  .rw__desc,
+  .rw__meta,
+  .rw__captions {
+    grid-column: 1 / -1;
+  }
+  .rw__desc {
+    margin-top: 12px;
+  }
+  .rw__meta {
+    margin-top: 8px;
+  }
+  .rw__captions {
+    margin-top: 12px;
+    padding-top: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 18px;
+    font-size: 12.5px;
+  }
+}
+@media (max-width: 640px) {
+  .rw__label {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rw__no {
+    margin-bottom: 8px;
+  }
+  .rw__desc {
+    font-size: 15px;
+  }
+  /* the place lives in the modal; here, number and title only */
+  .rw__cap-text {
+    display: none;
+  }
+}
+/* phone held sideways: side by side again, without the caption list */
+@media (orientation: landscape) and (max-height: 560px) {
+  .rw {
+    grid-template-columns: minmax(180px, 34%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+  }
+  .rw__label {
+    display: block;
+  }
+  .rw__no {
+    margin-bottom: 8px;
+  }
+  .rw__title {
+    font-size: clamp(30px, 12svh, 56px);
+  }
+  .rw__desc {
+    font-size: 14px;
+    margin-top: 8px;
+  }
+  .rw__captions {
+    display: none;
+  }
+}
+
+/* ───────────────────────── Video walls (/videos, Film Reel) ─────────────────────────
+   film: the original 16:9 wall (.hang / .film / .print--film above).
+   vertical: one 9:16 video beside its label, sprocket holes down the sides.
+   reels: four phone frames on one wall. The poster is a frame of the video
+   (Cloudinary); the silent preview fades in over it while it plays. */
+
+.vmedia{position:absolute;inset:0;display:block;background:#141414}
+.vmedia img{object-fit:cover}
+.vmedia__preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;
+  transition:opacity .4s var(--ease)}
+.vmedia__preview.is-playing{opacity:1}
+.print__cue{z-index:1}
+
+/* vertical: label column on the left, media centred on the right */
+.vwall{position:absolute;inset:118px var(--edge) 104px;display:grid;
+  grid-template-columns:clamp(210px,20vw,280px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:clamp(28px,4vw,64px)}
+.vwall__label{align-self:end;min-width:0}
+.vwall__cell{min-width:0;min-height:0;container-type:size;display:grid;place-items:center}
+.film.film--v{width:auto;height:min(100cqh,calc(100cqw * 16 / 9));aspect-ratio:9/16}
+.print--v{width:100%;height:100%}
+
+/* a vertical film strip: the holes run down both sides */
+.exhibition[data-transition="reel"] .film--v::before,
+.exhibition[data-transition="reel"] .film--v::after{top:0;bottom:0;left:auto;right:auto;width:9px;height:auto;
+  background:repeating-linear-gradient(180deg,rgba(242,238,230,.45) 0 10px,transparent 10px 24px)}
+.exhibition[data-transition="reel"] .film--v::before{left:-18px}
+.exhibition[data-transition="reel"] .film--v::after{right:-18px}
+
+/* reels: label column on the left, four phone frames on the right */
+.reels{position:absolute;inset:118px var(--edge) 104px;display:grid;
+  grid-template-columns:clamp(210px,20vw,280px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:clamp(28px,4vw,64px)}
+.reels__label{align-self:end;min-width:0}
+.reels__title{font-size:clamp(30px,3vw,48px)}
+.reels__meta{color:var(--muted)}
+.reels__stage{min-width:0;min-height:0;display:flex;flex-direction:column}
+.reels__row{flex:1;min-height:0;container-type:size;list-style:none;margin:0;padding:0;display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.6vw,22px);align-items:center;height:100%}
+.reels__item{min-width:0;display:flex;flex-direction:column;align-items:center;gap:12px;transition:opacity .4s var(--ease)}
+.reels__row[data-dim] .reels__item:not(.is-on){opacity:.38}
+/* each frame: 9:16, as tall as the row allows (leaving room for its caption) */
+.reels__frame{position:relative;display:block;width:min(100%,calc((100cqh - 30px) * 9 / 16));aspect-ratio:9/16;max-height:100%;
+  margin:0;padding:0;border:0;border-radius:14px;overflow:hidden;background:#141414;box-shadow:0 18px 40px rgba(0,0,0,.55);cursor:pointer}
+.reels__frame:focus-visible{outline:1px solid var(--ink);outline-offset:4px}
+.reels__cue{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;padding-left:var(--track);
+  color:#f5f4ef;text-shadow:0 0 18px rgba(0,0,0,.35);opacity:0;transition:opacity .4s var(--ease)}
+.reels__frame:focus-visible .reels__cue{opacity:1}
+@media (hover:hover) and (pointer:fine){
+  .reels__frame:hover .reels__cue{opacity:1}
+}
+.reels__cap{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);line-height:1.3}
+.reels__now{display:none;margin:12px 0 0;text-align:center;color:var(--muted);line-height:1.3}
+
+/* tablets and phones: one column; vertical = media on top, reels = label on top, 2 × 2 frames */
+@media (max-width:900px){
+  .vwall{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:20px}
+  .vwall__cell{grid-row:1}
+  .vwall__label{grid-row:2;align-self:start}
+  .film.film--v{height:min(62svh,100cqh,calc(100cqw * 16 / 9))}
+
+  .reels{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:16px}
+  .reels__label{align-self:start}
+  .reels__row{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:10px 12px}
+  .reels__item{height:100%;justify-content:center}
+  .reels__frame{width:min(100%,calc((50cqh - 6px) * 9 / 16))}
+  .reels__cap{display:none}
+  .reels__now{display:block}
+}
+@media (max-width:640px){
+  .vwall,.reels{inset:118px 14px 84px}
+}
+/* phone held sideways: walls are short */
+@media (orientation:landscape) and (max-height:560px){
+  .vwall,.reels{inset:72px var(--edge) 48px;grid-template-columns:minmax(180px,30%) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .vwall__cell,.vwall__label{grid-row:auto}
+  .vwall__label{align-self:end}
+  .film.film--v{height:min(100cqh,calc(100cqw * 16 / 9))}
+  .reels__row{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
+  .reels__frame{width:min(100%,calc((100cqh - 30px) * 9 / 16))}
+}
+
+/* ───────── Video modal: the box takes the video's shape ───────── */
+.vstage{display:grid;place-items:center}
+.vstage .photos__nav{z-index:1}
+.vbox{position:relative;z-index:2;background:var(--modal-frame)}
+.vbox--h{width:min(92vw,160svh);aspect-ratio:16/9}
+.vbox--v{height:86svh;aspect-ratio:9/16;max-width:92vw}
+.vbox__media{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain;background:var(--modal-frame)}
