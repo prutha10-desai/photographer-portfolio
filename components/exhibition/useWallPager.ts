@@ -49,6 +49,7 @@ interface Options {
 
 interface Engine {
   goTo: (p: number, onArrive?: () => void) => void;
+  jump: (p: number) => void;
 }
 
 export function useWallPager({ container, active, count, enabled, onPageChange, setup }: Options) {
@@ -158,7 +159,18 @@ export function useWallPager({ container, active, count, enabled, onPageChange, 
       wake();
     };
 
-    engine.current = { goTo: (p, cb) => goTo(p, cb) };
+    /** Straight to wall `p`, with no animation (landing on a category from Home). */
+    const jump = (p: number) => {
+      window.clearTimeout(idle);
+      arrive = null;
+      page = clamp(Math.round(p), 0, N - 1);
+      target = page;
+      cur = page;
+      renderer.render(cur, reduce);
+      changeRef.current(page, false);
+    };
+
+    engine.current = { goTo: (p, cb) => goTo(p, cb), jump };
 
     /* ── input ── */
     const onWheel = (e: WheelEvent) => {
@@ -278,6 +290,10 @@ export function useWallPager({ container, active, count, enabled, onPageChange, 
     engine.current?.goTo(p, onArrive);
   }, []);
 
+  const jump = useCallback((p: number) => {
+    engine.current?.jump(p);
+  }, []);
+
   const wallRef = useCallback(
     (i: number) => (el: HTMLElement | null) => {
       walls.current[i] = el;
@@ -285,5 +301,5 @@ export function useWallPager({ container, active, count, enabled, onPageChange, 
     [],
   );
 
-  return { wallRef, goTo };
+  return { wallRef, goTo, jump };
 }
