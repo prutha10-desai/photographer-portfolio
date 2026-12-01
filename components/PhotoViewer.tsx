@@ -1,13 +1,22 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Project } from "@/types/project";
+import type { Project, ProjectImage } from "@/types/project";
 import { getImageProps } from "next/image";
 import { isRemoteMedia, resolveMediaUrl } from "@/lib/media";
 import { projectImages } from "@/lib/projectImages";
+import { cldUrl, hasCloudinary } from "@/lib/cloudinary";
 import { MediaImage } from "./Media";
 
 const PHOTO_SIZES = "100vw";
+/** Width asked of Cloudinary for a photo shown full-screen in the modal. */
+const CLD_WIDTH = 2400;
+
+/** Where a photo loads from: its Cloudinary id (rooms) or its path. No Cloudinary: placeholder art. */
+function photoSrc(img: ProjectImage): string | undefined {
+  if (img.id) return hasCloudinary ? cldUrl(img.id, CLD_WIDTH) : undefined;
+  return img.src;
+}
 
 /** Large single-image viewer with prev / next, arrow keys and swipe. */
 interface Props {
@@ -36,19 +45,21 @@ export function PhotoViewer({ project, startIndex = 0, onIndexChange }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [go]);
 
-  // warm the next photo so navigation feels instant
+  // warm the next and previous photos so navigation feels instant
   useEffect(() => {
     if (total < 2) return;
-    const next = resolveMediaUrl(images[(index + 1) % total].src);
-    if (next) {
-      // ask for the same optimised file the viewer will show
-      const { props } = getImageProps({ src: next, alt: "", fill: true, sizes: PHOTO_SIZES, unoptimized: isRemoteMedia(next) });
+    const around = new Set([(index + 1) % total, (index - 1 + total) % total]);
+    around.forEach((i) => {
+      const url = resolveMediaUrl(photoSrc(images[i]));
+      if (!url) return;
+      // ask for the same file the viewer will show
+      const { props } = getImageProps({ src: url, alt: "", fill: true, sizes: PHOTO_SIZES, unoptimized: isRemoteMedia(url) });
       const img = new window.Image();
       img.decoding = "async";
       if (props.sizes) img.sizes = props.sizes;
       if (props.srcSet) img.srcset = props.srcSet;
       img.src = props.src;
-    }
+    });
   }, [index, images, total]);
 
   return (
@@ -63,11 +74,11 @@ export function PhotoViewer({ project, startIndex = 0, onIndexChange }: Props) {
         if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(e.clientY - s.y)) go(dx < 0 ? 1 : -1);
       }}
     >
-      <div className="photos__frame" key={`${index}-${images[index].src}`}>
+      <div className="photos__frame" key={`${index}-${images[index].id ?? images[index].src}`}>
         <MediaImage
-          src={images[index].src}
+          src={photoSrc(images[index])}
           alt={images[index].title ?? `${project.title} — photograph ${index + 1} of ${total}`}
-          seed={`${project.id}-${index}`}
+          seed={images[index].id ?? `${project.id}-${index}`}
           tone={index === 0 ? project.placeholderColor : undefined}
           fit="contain"
           className="photos__img"
