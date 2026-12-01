@@ -7,6 +7,6 @@ import type { Project, ProjectImage } from "@/types/project";
 export function projectImages(project: Project): ProjectImage[] {
   const list = (project.images ?? [])
     .map((img) => (typeof img === "string" ? { src: img } : img))
-    .filter((img) => !!img.src);
+    .filter((img) => !!img.src || !!img.id);
   return list.length ? list : [{ src: project.thumbnail }];
 }
