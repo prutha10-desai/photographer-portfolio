@@ -88,6 +88,9 @@ export function InfoPage() {
     const el = nameRef.current;
     if (!el) return;
     const stacked = window.matchMedia("(max-width: 760px)");
+    // Reduced motion gives every property a 0.01ms transition (globals.css), so the words would
+    // still report their old size while being measured and the name would shrink to nothing.
+    el.querySelectorAll("span").forEach((s) => s.style.setProperty("transition", "none", "important"));
     let raf = 0;
     // scrollWidth never drops below clientWidth, so measure the text itself (+ its left padding)
     const range = document.createRange();
