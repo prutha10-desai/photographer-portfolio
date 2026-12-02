@@ -22,21 +22,21 @@ const serif = Cormorant_Garamond({
   fallback: ["EB Garamond", "Garamond", "Times New Roman", "serif"],
 });
 
-// The intro HUD's fonts. Not preloaded: they only download when the intro actually shows.
+// The intro HUD's fonts. Preloaded: the intro shows on every load, and a late swap makes the counter jump size.
 const introSerif = Instrument_Serif({
   subsets: ["latin"],
   weight: "400",
   style: ["normal", "italic"],
   variable: "--font-intro-serif",
   display: "swap",
-  preload: false,
+  preload: true,
 });
 const introMono = Geist_Mono({
   subsets: ["latin"],
   weight: ["400", "500"],
   variable: "--font-intro-mono",
   display: "swap",
-  preload: false,
+  preload: true,
 });
 
 const TITLE = "Jainam Bhavsar — Photographer & Video Editor";
