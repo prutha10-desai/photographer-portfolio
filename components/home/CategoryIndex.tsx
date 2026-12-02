@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useMemo, useRef, type Ref } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore, type Ref } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import type { Project } from "@/types/project";
 import type { Via } from "@/components/HomeStage";
@@ -45,6 +46,7 @@ const STILL = "(prefers-reduced-motion: reduce)";
 /** A wheel-up right after the section was scrolled is inertia reaching the top, not a request to leave. */
 const SCROLL_SETTLE_MS = 250;
 
+const noSubscribe = () => () => {};
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function CategoryIndex({ projects, variant, hidden = false, enabled = true, onTop, onBack, ref }: Props) {
@@ -53,6 +55,22 @@ export function CategoryIndex({ projects, variant, hidden = false, enabled = tru
   const sectionRef = useRef<HTMLElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const scene = variant === "scene";
+  // the floating button lives on <body>: only once we're in the browser
+  const portalTarget = useSyncExternalStore(
+    noSubscribe,
+    () => document.body,
+    () => null,
+  );
+  // scene: shown while this scene is the one on screen; column: while the index is in view
+  const [colInView, setColInView] = useState(false);
+  const inView = scene ? !hidden : colInView;
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (scene || !el) return;
+    const io = new IntersectionObserver(([e]) => setColInView(e.isIntersecting), { threshold: 0.12 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [scene]);
 
   useImperativeHandle(
     ref,
@@ -200,12 +218,18 @@ export function CategoryIndex({ projects, variant, hidden = false, enabled = tru
         )}
       </div>
 
-      {/* 5 · footer */}
-      <div className="qa__end">
-        <span className="xs qa__muted">Jainam Bhavsar · Photography &amp; Film</span>
-        <BackToTop variant="inline" label="Back to the Salon Wall" onTop={onTop} />
-      </div>
-      <footer className="xs qa__muted qa__credit">© Made by Prutha Desai</footer>
+      {/* 5 · footer: signature, then the credit, under one rule */}
+      <footer className="xs qa__muted qa__credit">
+        <span className="qa__sign">Jainam Bhavsar · Photography &amp; Film</span>
+        <span>© Made by Prutha Desai</span>
+      </footer>
+
+      {/* the same floating round button as the exhibitions; portalled, since the scene is transformed */}
+      {portalTarget &&
+        createPortal(
+          <BackToTop label="Back to the Salon Wall" shown={inView} hidden={scene && (hidden || !enabled)} onTop={onTop} />,
+          portalTarget,
+        )}
     </section>
   );
 }
