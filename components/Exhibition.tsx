@@ -15,7 +15,6 @@ import { ReelRail, type RailMark } from "./exhibition/ReelRail";
 import { useReel } from "./exhibition/useReel";
 import { useRack } from "./exhibition/useRack";
 import { useWallPager } from "./exhibition/useWallPager";
-import { FocusScale } from "./exhibition/FocusScale";
 import { RoomWall, type HungPhoto } from "./exhibition/RoomWall";
 import { FilmWork, ReelsWall, VerticalWork } from "./exhibition/VideoWalls";
 import Link from "next/link";
@@ -252,7 +251,7 @@ export function Exhibition({
   }, []);
 
   const { setup: reelSetup, markRef, dot } = useReel();
-  const { setup: rackSetup, needle, bar } = useRack();
+  const { setup: rackSetup } = useRack();
   const { wallRef, goTo: pageTo, jump: pageJump } = useWallPager({
     container: scroller,
     active: paged,
@@ -448,7 +447,6 @@ export function Exhibition({
   }, [enabled, paged, snapTo, walls.length]);
 
   const current = walls[Math.min(here, walls.length - 1)];
-  const seen = current?.seen ?? 0;
   const other = type === "video" ? "/photography" : "/videos";
 
   const railMarks = useMemo<RailMark[]>(
@@ -644,29 +642,8 @@ export function Exhibition({
           <ReelRail marks={railMarks} current={here} onSelect={pageTo} markRef={markRef} dotRef={dot} />
         </>
       )}
-      {rack && (
-        <>
-          <div className="rack-fade" aria-hidden="true" />
-          <FocusScale trackRef={needle} />
-        </>
-      )}
+      {rack && <div className="rack-fade" aria-hidden="true" />}
 
-      <div className="exh-chrome" aria-hidden="true">
-        <span className="smallcaps exh-chrome__place">{current?.place}</span>
-        <span className="smallcaps exh-chrome__count">
-          <span>
-            {pad(seen)} / {pad(works)}
-          </span>
-          <span className="exh-chrome__bar">
-            {rack ? (
-              // moved every frame with the pull (useRack)
-              <span ref={bar} />
-            ) : (
-              <span style={{ transform: `scaleX(${works ? seen / works : 0})` }} />
-            )}
-          </span>
-        </span>
-      </div>
       {paged ? (
         <BackToTop scroller={scroller} hidden={!enabled} shown={here > 0} onTop={backToEntrance} />
       ) : (
