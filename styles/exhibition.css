@@ -613,7 +613,7 @@
    FocusEntrance writes --f (0–1), --tblur, --bgblur and --bgmix on .fe per frame. */
 
 .fe {
-  --bracket: rgba(242, 238, 230, 0.45);
+  --bracket: color-mix(in srgb, var(--ink) 45%, transparent);
   position: absolute;
   inset: 0;
   display: flex;
@@ -671,7 +671,7 @@
 .fe__vignette {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at center, rgba(11, 11, 11, 0.25) 0%, rgba(11, 11, 11, 0.85) 100%);
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--bg) 25%, transparent) 0%, color-mix(in srgb, var(--bg) 85%, transparent) 100%);
 }
 
 /* focus brackets around the title */
@@ -777,7 +777,7 @@
 .fe__ruler {
   position: relative;
   height: 26px;
-  background: repeating-linear-gradient(90deg, rgba(242, 238, 230, 0.45) 0 1px, transparent 1px 12px) left bottom / 100% 7px
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 45%, transparent) 0 1px, transparent 1px 12px) left bottom / 100% 7px
     no-repeat;
 }
 /* full-width track moved by transform, so the index never triggers layout */
@@ -880,10 +880,10 @@
   position: fixed;
   z-index: 170;
   right: var(--edge);
-  bottom: calc(var(--edge) + 30px);
+  bottom: var(--edge);
 }
 .totop{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;
-  color:var(--ink);background:rgba(11,11,11,.55);border:1px solid rgba(242,238,230,.35);
+  color:var(--ink);background:color-mix(in srgb, var(--bg) 55%, transparent);border:1px solid color-mix(in srgb, var(--ink) 35%, transparent);
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
   opacity:0;transform:translateY(14px);pointer-events:none;
   transition:opacity .5s var(--ease),transform .6s var(--ease-out),background-color .35s var(--ease),color .35s var(--ease),border-color .35s var(--ease)}
@@ -892,7 +892,7 @@
 .totop svg{display:block;transition:transform .45s var(--ease-out)}
 .totop:hover svg{transform:translateY(-3px)}
 .totop:focus-visible{outline:1px solid var(--ink);outline-offset:4px}
-@media (max-width:640px){.totop{width:44px;height:44px;bottom:calc(var(--edge) + 26px)}}
+@media (max-width:640px){.totop{width:44px;height:44px;bottom:var(--edge)}}
 /* inline (Home's Category Index footer): in the flow, always shown */
 .totop.totop--inline{position:static;z-index:auto;flex:none}
 .totop.totop--inline svg{width:16px;height:16px}
@@ -992,7 +992,7 @@
   right: 0;
   top: 0;
   height: 9%;
-  background: linear-gradient(180deg, transparent, rgba(242, 238, 230, 0.14), rgba(242, 238, 230, 0.04), transparent);
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ink) 14%, transparent), color-mix(in srgb, var(--ink) 4%, transparent), transparent);
 }
 .te.is-rew .te__band {
   height: 22%;
@@ -1016,7 +1016,7 @@
   inset: 0;
   z-index: 3;
   pointer-events: none;
-  background: radial-gradient(ellipse at center, rgba(11, 11, 11, 0.25) 30%, rgba(11, 11, 11, 0.85) 100%);
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--bg) 25%, transparent) 30%, color-mix(in srgb, var(--bg) 85%, transparent) 100%);
 }
 
 /* 5 · the words */
@@ -1237,20 +1237,20 @@
 .film{position:relative;flex:none;display:block}
 .exhibition[data-transition="reel"] .film::before,
 .exhibition[data-transition="reel"] .film::after{content:"";position:absolute;left:0;right:0;height:9px;pointer-events:none;
-  background:repeating-linear-gradient(90deg,rgba(242,238,230,.45) 0 10px,transparent 10px 24px)}
+  background:repeating-linear-gradient(90deg,color-mix(in srgb, var(--ink) 45%, transparent) 0 10px,transparent 10px 24px)}
 .exhibition[data-transition="reel"] .film::before{top:-18px}
 .exhibition[data-transition="reel"] .film::after{bottom:-18px}
 
 /* films never show behind the name */
 .reel-fade{position:fixed;z-index:160;top:0;left:0;right:0;height:150px;pointer-events:none;
-  background:linear-gradient(var(--bg) 30%,rgba(11,11,11,0))}
+  background:linear-gradient(var(--bg) 30%,color-mix(in srgb, var(--bg) 0%, transparent))}
 
 /* side rail */
 .reel-rail{position:fixed;z-index:165;right:24px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:16px}
 .reel-rail__mark{display:flex;align-items:center;justify-content:flex-end;gap:10px;
   font-size:9px;font-weight:500;letter-spacing:.2em;line-height:1;text-transform:none;
-  color:rgba(242,238,230,.35);transition:color .4s var(--ease)}
-.reel-rail__mark:hover{color:rgba(242,238,230,.7)}
+  color:color-mix(in srgb, var(--ink) 35%, transparent);transition:color .4s var(--ease)}
+.reel-rail__mark:hover{color:color-mix(in srgb, var(--ink) 70%, transparent)}
 .reel-rail__mark.is-current{color:var(--ink)}
 .reel-rail__line{display:block;width:14px;height:1px;background:currentColor;transition:width .4s var(--ease-out)}
 .reel-rail__mark.is-current .reel-rail__line{width:28px}
@@ -1312,7 +1312,7 @@
 
 /* photos never show behind the name */
 .rack-fade{position:fixed;z-index:160;top:0;left:0;right:0;height:130px;pointer-events:none;
-  background:linear-gradient(var(--bg) 30%,rgba(11,11,11,0))}
+  background:linear-gradient(var(--bg) 30%,color-mix(in srgb, var(--bg) 0%, transparent))}
 
 /* the progress bar is moved every frame with the pull */
 .exhibition[data-transition="rack"] ~ .exh-chrome .exh-chrome__bar span{transition:none}
@@ -1322,7 +1322,7 @@
 /* focus-distance scale, bottom centre, between the room marker and the counter */
 .focus-scale{position:fixed;left:50%;bottom:calc(var(--edge) - 6px);transform:translateX(-50%);width:min(420px,60vw);z-index:200;pointer-events:none}
 .focus-scale .ticks{display:flex;justify-content:space-between;color:var(--muted);font-size:9px;letter-spacing:.14em;line-height:1}
-.focus-scale .rule{margin-top:6px;height:8px;background:repeating-linear-gradient(90deg,rgba(242,238,230,.35) 0 1px,transparent 1px 8px)}
+.focus-scale .rule{margin-top:6px;height:8px;background:repeating-linear-gradient(90deg,color-mix(in srgb, var(--ink) 35%, transparent) 0 1px,transparent 1px 8px)}
 .focus-scale__track{position:absolute;left:0;right:0;bottom:0;height:16px;transform:translateX(100%);will-change:transform}
 .focus-scale .needle{position:absolute;left:0;bottom:0;width:1px;height:16px;background:var(--focus);box-shadow:0 0 8px var(--focus)}
 
@@ -1534,7 +1534,7 @@
 /* a vertical film strip: the holes run down both sides */
 .exhibition[data-transition="reel"] .film--v::before,
 .exhibition[data-transition="reel"] .film--v::after{top:0;bottom:0;left:auto;right:auto;width:9px;height:auto;
-  background:repeating-linear-gradient(180deg,rgba(242,238,230,.45) 0 10px,transparent 10px 24px)}
+  background:repeating-linear-gradient(180deg,color-mix(in srgb, var(--ink) 45%, transparent) 0 10px,transparent 10px 24px)}
 .exhibition[data-transition="reel"] .film--v::before{left:-18px}
 .exhibition[data-transition="reel"] .film--v::after{right:-18px}
 
