@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
-import { ExhibitionView } from "@/components/ExhibitionView";
-import { rooms } from "@/data/photography";
+import { Suspense } from "react";
+import { PhotographyFromUrl, PhotographyView } from "@/components/catpage/PhotographyView";
+import "@/styles/catpage.css";
 
 export const metadata: Metadata = { title: "Photography" };
 
-const NO_PROJECTS: never[] = [];
-
-/** The photography rooms (data/photography.ts), served from Cloudinary. */
+/**
+ * The photography rooms (data/photography.ts), served from Cloudinary, as
+ * categories. ?c=<room slug> picks one; the prerendered HTML shows ALL
+ * (empty frames until the client shuffles) and hydration reads the URL.
+ */
 export default function PhotographyPage() {
-  return <ExhibitionView type="photography" projects={NO_PROJECTS} rooms={rooms} transition="rack" />;
+  return (
+    <Suspense fallback={<PhotographyView urlSlug={null} />}>
+      <PhotographyFromUrl />
+    </Suspense>
+  );
 }
