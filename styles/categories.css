@@ -25,7 +25,7 @@
   position: relative;
   height: 120px;
   margin: 0 calc(var(--edge) * -1);
-  background: linear-gradient(180deg, #151413, #0b0b0b);
+  background: var(--bg);
 }
 .qa__seam-label {
   position: absolute;
@@ -103,19 +103,15 @@
 .qa-row.is-waiting{opacity:0}
 
 /* 5 · footer */
-.qa__end {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-top: 64px;
-}
 .qa__credit {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
   text-align: center;
+  line-height: 1.5;
   padding-top: 36px;
-  margin-top: 28px;
+  margin-top: 64px;
   border-top: 1px solid var(--hair);
 }
 
@@ -143,14 +139,11 @@
     font-size: clamp(28px, 8.6vw, 38px);
     overflow-wrap: anywhere;
   }
-  .qa__end {
-    justify-content: center;
-    text-align: center;
-  }
 }
 /* the column: the index is the end of the wall's scroll */
 .qa--column {
-  padding-bottom: 48px;
+  /* room for the floating back-to-top button under the credit */
+  padding-bottom: 96px;
 }
 
 /* a returning visitor on a fresh load, last seen on the index: show it before React starts */
