@@ -13,8 +13,21 @@
 
 export const INTRO_DONE_EVENT = "jb:intro-done";
 
-/** Runs in <head>, before first paint, on every full page load (reloads included). `?intro=1` forces the 3D version even with reduced motion. */
-export const INTRO_BOOT_SCRIPT = `(function(){var d=document.documentElement;try{var q=location.search.indexOf('intro=1')>-1;var rm=matchMedia('(prefers-reduced-motion: reduce)').matches;d.dataset.intro=q?'play':(rm?'fade':'play')}catch(e){d.dataset.intro='play'}})();`;
+/**
+ * Time-based "creep" for the load counter, so it moves from the very first paint (before React
+ * or three.js have arrived) and never sits still. Real progress takes over whenever it is ahead.
+ * Shared by the boot script (as a string) and ShutterIntro, so the hand-over is seamless.
+ */
+export const CREEP_MAX = 0.85;
+export const CREEP_TAU_MS = 2400;
+export const introCreep = (ms: number) => CREEP_MAX * (1 - Math.exp(-ms / CREEP_TAU_MS));
+
+/**
+ * Runs in <head>, before first paint, on every full page load (reloads included). `?intro=1` forces
+ * the 3D version even with reduced motion. While the page is still loading it also drives the
+ * counter and the progress bar (--intro-p on <html>) until ShutterIntro sets window.__jbIntroLive.
+ */
+export const INTRO_BOOT_SCRIPT = `(function(){var d=document.documentElement,w=window;try{var q=location.search.indexOf('intro=1')>-1;var rm=matchMedia('(prefers-reduced-motion: reduce)').matches;d.dataset.intro=q?'play':(rm?'fade':'play')}catch(e){d.dataset.intro='play'}if(d.dataset.intro!=='play'||!w.requestAnimationFrame||!w.performance)return;w.__jbIntroP=0;(function f(){if(w.__jbIntroLive)return;var p=${CREEP_MAX}*(1-Math.exp(-performance.now()/${CREEP_TAU_MS}));w.__jbIntroP=p;d.style.setProperty('--intro-p',p.toFixed(4));var e=document.getElementById('intro-pct');if(e)e.textContent=('00'+Math.round(p*100)).slice(-3);requestAnimationFrame(f)})()})();`;
 
 /** True while the intro is still covering the page (or about to). */
 export function introPending(): boolean {
