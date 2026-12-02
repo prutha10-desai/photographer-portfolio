@@ -1,0 +1,447 @@
+/* ───────────────────────── /photography and /videos: the light category pages ─────────────────────────
+   Imported by app/photography/page.tsx and app/videos/page.tsx only. Every rule is scoped to .cat-page,
+   .nav--light or .menu--light (SiteNav adds those on these two routes), so the rest of the site keeps
+   its dark palette. */
+
+.cat-page,
+.nav--light,
+.menu--light {
+  --c-bg: #f4f2ee;
+  --c-ink: #1c1b19;
+  --c-muted: #6b655c;
+  /* the mock's #8A847A is 3.3:1 on --c-bg; this is 4.7:1, so it meets 4.5:1 at any size */
+  --c-dim: #716b62;
+  --c-tile: #e6e2db; /* empty frame while an image loads */
+  --font-cormorant: var(--serif); /* Cormorant Garamond, loaded once in app/layout.tsx */
+  --cp-pad: clamp(28px, 5vw, 72px);
+  --cp-fade: 180ms;
+}
+
+.cat-page {
+  position: relative;
+  background: var(--c-bg);
+  color: var(--c-ink);
+  font-family: var(--font-cormorant), Georgia, serif;
+  min-height: 100svh;
+  animation: page-in 0.6s var(--ease) both;
+}
+body:has(.cat-page) {
+  background: #f4f2ee;
+  color-scheme: light;
+}
+
+/* one viewport height down: BackToTop shows once this has scrolled past */
+.cp-sentinel {
+  position: absolute;
+  top: 100vh;
+  top: 100svh;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+/* ───────── Header (SiteNav, light) ───────── */
+.nav.nav--light {
+  position: relative; /* scrolls away with the page instead of floating over the photos */
+  align-items: center;
+  padding: calc(clamp(20px, 2.6vw, 32px) + env(safe-area-inset-top, 0px)) var(--cp-pad) 0;
+  color: var(--c-ink);
+  font-family: var(--font-cormorant), Georgia, serif;
+}
+.nav--light .nav__left,
+.nav--light .nav__right {
+  margin-top: 0;
+  align-self: center;
+  gap: 0 clamp(18px, 2vw, 28px);
+}
+.nav--light .link {
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  font-weight: 500;
+  color: var(--c-dim);
+  opacity: 1;
+  transition: color 0.2s var(--ease);
+}
+.nav--light .link.is-current {
+  color: var(--c-ink);
+}
+.nav--light .link.is-current::after {
+  right: 0.16em;
+}
+@media (hover: hover) {
+  .nav--light .link:hover {
+    opacity: 1;
+    color: var(--c-muted);
+  }
+}
+.nav--light .nav__name {
+  margin-top: 0;
+  font-size: clamp(18px, 1.7vw, 24px);
+  letter-spacing: 0.42em;
+  font-weight: 500;
+  line-height: 1.12;
+}
+.nav--light .nav__name a {
+  padding-left: 0.42em;
+}
+@media (hover: hover) {
+  .nav--light .nav__name a:hover {
+    opacity: 1;
+    color: var(--c-muted);
+  }
+}
+.nav--light :focus-visible,
+.menu--light :focus-visible {
+  outline: 2px solid var(--c-ink);
+  outline-offset: 3px;
+}
+
+/* 641–1024px: the global nav swaps to the menu button here; the light pages keep their link groups */
+@media (min-width: 641px) and (max-width: 1024px) {
+  .nav.nav--light .nav__left,
+  .nav.nav--light .nav__right {
+    display: flex;
+  }
+  .nav.nav--light .nav__burger,
+  .menu.menu--light {
+    display: none;
+  }
+  .nav.nav--light .nav__name {
+    font-size: 18px;
+    letter-spacing: 0.42em;
+  }
+  .nav.nav--light .nav__name a {
+    padding-left: 0.42em;
+  }
+}
+
+/* ≤ 640px: one 44×44 menu button (two 2px lines) replaces both link groups */
+@media (max-width: 640px) {
+  .nav.nav--light {
+    --cp-pad: 28px;
+    padding: calc(18px + env(safe-area-inset-top, 0px)) calc(28px - 10px) 0 28px;
+  }
+  .nav.nav--light .nav__name {
+    font-size: 22px;
+    letter-spacing: 0.42em;
+    font-weight: 500;
+  }
+  .nav.nav--light .nav__name a {
+    padding-left: 0.42em;
+  }
+  .nav--light .nav__burger {
+    margin-right: 0;
+    color: var(--c-ink);
+  }
+  .nav--light .nav__burger span {
+    left: 11px;
+    right: 11px;
+    height: 2px;
+    margin-top: -1px;
+  }
+
+  /* full-screen menu */
+  .menu.menu--light {
+    background: var(--c-bg);
+    color: var(--c-ink);
+    font-family: var(--font-cormorant), Georgia, serif;
+  }
+  .menu--light .menu__links {
+    gap: clamp(18px, 4.5vh, 36px);
+  }
+  .menu--light .menu__link {
+    font-size: 24px;
+    letter-spacing: 0.3em;
+    padding: 8px 0 8px 0.3em; /* the trailing tracking, so the words sit truly centred */
+    color: var(--c-ink);
+  }
+  .menu--light .menu__link.is-current::after {
+    left: 0.3em;
+    right: 0.3em;
+  }
+  @media (hover: hover) {
+    .menu--light .menu__link:hover {
+      opacity: 1;
+      color: var(--c-muted);
+    }
+  }
+  .menu__social {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(clamp(24px, 5vh, 40px) + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--c-muted);
+  }
+  .menu__social a {
+    padding: 14px 0;
+    transition: color 0.2s var(--ease);
+  }
+  @media (hover: hover) {
+    .menu__social a:hover {
+      color: var(--c-ink);
+    }
+  }
+}
+
+/* ───────── Category links ───────── */
+.cp-cats {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.cp-cats::-webkit-scrollbar {
+  display: none;
+}
+.cp-cats__row {
+  display: flex;
+  width: max-content;
+  margin: 0 auto;
+  gap: clamp(20px, 3vw, 32px);
+  padding: 0 var(--cp-pad);
+}
+.cp-cats--top {
+  margin-top: clamp(48px, 9vw, 96px);
+}
+.cp-cat {
+  position: relative;
+  flex: none;
+  padding: 12px 0;
+  font-size: 15px;
+  line-height: 1.2;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--c-dim);
+  transition: color 0.2s var(--ease);
+}
+.cp-cat[aria-pressed="true"] {
+  color: var(--c-ink);
+}
+.cp-cat[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0.16em; /* not under the trailing tracking */
+  bottom: 7px;
+  height: 1px;
+  background: var(--c-ink);
+}
+@media (hover: hover) {
+  .cp-cat:hover {
+    color: var(--c-muted);
+  }
+}
+.cp-cat:focus-visible,
+.cp-photo:focus-visible,
+.cp-vid:focus-visible {
+  outline: 2px solid var(--c-ink);
+  outline-offset: 3px;
+}
+/* ───────── The list (fades on category change) ───────── */
+.cp-list {
+  padding-bottom: clamp(80px, 10vw, 140px); /* room under the last row, clear of the arrow */
+  transition: opacity var(--cp-fade) var(--ease);
+}
+.cp-list.is-fading {
+  opacity: 0;
+}
+
+/* ───────── Photography: pairs of uncropped photos ───────── */
+.cp-photos {
+  max-width: 1440px;
+  margin: clamp(28px, 5vw, 56px) auto 0;
+  padding: 0 var(--cp-pad);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(24px, 3vw, 48px);
+}
+.cp-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+}
+/* flex: <w/h> 1 0 and aspect-ratio (inline): both photos of a pair share one height */
+.cp-photo {
+  position: relative;
+  display: block;
+  min-width: min(100%, 420px);
+  background: var(--c-tile);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+/* a missing file leaves the empty frame, not the browser's alt text */
+.cp-photo img,
+.cp-vid img {
+  color: transparent;
+}
+.cp-photo--empty {
+  cursor: default;
+}
+/* above 900px a pair always stays side by side, even a landscape next to a portrait
+   (whose share of the row can be under 420px); below it they wrap one per row */
+@media (min-width: 901px) {
+  .cp-photo {
+    min-width: 0;
+  }
+}
+/* a last odd photo: its full width, but never taller than the screen */
+.cp-photo--alone {
+  max-width: max(min(100%, 420px), calc(88svh * var(--ratio)));
+  margin: 0 auto;
+}
+
+/* ───────── Videos ───────── */
+.cp-videos {
+  max-width: 900px;
+  margin: clamp(28px, 5vw, 56px) auto 0;
+  padding: 0 var(--cp-pad);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(24px, 3vw, 40px);
+}
+.cp-videos:empty {
+  min-height: 100svh; /* ALL before its shuffle: keep the page from collapsing */
+}
+.cp-vrow--pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 900px;
+}
+.cp-vrow--pair > .cp-vid {
+  flex: 1 1 0;
+  min-width: min(100%, 300px);
+}
+.cp-vrow--tall {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+.cp-vid {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  background: #2b2b2b;
+  color: #fff;
+  text-align: left;
+}
+/* a soft shade under the label so it stays readable on bright posters */
+.cp-vid::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 38%;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.45), transparent);
+  pointer-events: none;
+  z-index: 2;
+}
+.cp-vid__preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  z-index: 1;
+  transition: opacity 0.3s var(--ease);
+}
+.cp-vid__preview.is-on {
+  opacity: 1;
+}
+.cp-vid__play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0 -36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  color: #fff;
+  transition:
+    background-color 0.25s var(--ease),
+    transform 0.4s var(--ease-out);
+}
+.cp-vid__play svg {
+  margin-left: 4px; /* optical centre of the triangle */
+}
+@media (hover: hover) {
+  .cp-vid:hover .cp-vid__play {
+    background: rgba(255, 255, 255, 0.12);
+    transform: scale(1.04);
+  }
+}
+.cp-vid__label {
+  position: absolute;
+  left: clamp(14px, 2vw, 20px);
+  right: clamp(14px, 2vw, 20px);
+  bottom: clamp(12px, 1.8vw, 18px);
+  z-index: 3;
+  font-size: 13px;
+  line-height: 1.3;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* ───────── Back to top (components/exhibition/BackToTop.tsx, variant "page") ───────── */
+.totop.totop--page {
+  right: clamp(16px, 3vw, 32px);
+  bottom: calc(clamp(16px, 3vw, 32px) + env(safe-area-inset-bottom, 0px));
+  z-index: 170; /* over the media, under the menu (190), the header (200) and the modals (1000) */
+  width: 48px;
+  height: 48px;
+  color: #fff;
+  background: var(--c-ink);
+  border: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transform: translateY(8px);
+  transition:
+    opacity 0.2s var(--ease),
+    transform 0.2s var(--ease),
+    background-color 0.2s var(--ease);
+}
+.totop.totop--page.is-visible {
+  transform: none;
+}
+.totop.totop--page:hover {
+  color: #fff;
+  background: var(--c-muted);
+  border-color: transparent;
+}
+.totop.totop--page:hover svg {
+  transform: none;
+}
+.totop.totop--page:focus-visible {
+  outline: 2px solid var(--c-ink);
+  outline-offset: 3px;
+}
+.totop.totop--page svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ───────── Phones ───────── */
+@media (max-width: 640px) {
+  .cat-page {
+    --cp-pad: 28px;
+  }
+  .totop.totop--page {
+    width: 44px;
+    height: 44px;
+  }
+}
