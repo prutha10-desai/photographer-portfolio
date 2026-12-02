@@ -37,7 +37,7 @@
 .salon__bg {
   position: absolute;
   inset: -10%;
-  background: radial-gradient(ellipse at 50% 40%, #151413 0%, #0b0b0b 70%);
+  background: var(--bg); /* one flat colour from the hero down to the footer */
   transform: translate3d(calc(var(--nx) * -70px), calc(var(--ny) * -45px), 0);
   transition: transform 1.2s var(--ease-out);
   pointer-events: none;
@@ -309,7 +309,7 @@
     inset: 0;
     transform: none;
     transition: none;
-    background: radial-gradient(ellipse at 50% 0%, #151413 0%, #0b0b0b 60%);
+    background: var(--bg);
   }
   /* the nav stays fixed on top, with a fade to black under it */
   .salon__fade--top {
