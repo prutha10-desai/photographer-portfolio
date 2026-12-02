@@ -31,19 +31,19 @@ const v = (id: string, title: string, category: string, client: string, role: st
   ({ id, title, category, client, role, year, aspect, ...extra });
 
 export const walls: Wall[] = [
-  { kind: 'vertical', video: v('dhii-brooch-ad', 'Dhii Brooch', 'Product ad', 'Dhi by Dhara', 'Shot & edited', 'TODO', '9:16', { categoryId: 'commercial' }) },
+  { kind: 'vertical', video: v('Copy_of_Dhi_by_dhara_emoziu', 'Dhii Brooch', 'Product ad', 'Dhi by Dhara', 'Shot & edited', 'TODO', '9:16', { categoryId: 'commercial' }) },
   { kind: 'film',     video: v('vk-teaser', 'Vishv & Krishna', 'Pre-wedding teaser', 'Vishv & Krishna', 'Shot & edited', 'TODO', '16:9') },
   { kind: 'vertical', video: v('zanskar', 'Welcome to Zanskar', 'Travel film', 'Personal', 'Shot & edited', 'TODO', '9:16', { categoryId: 'cinematography' }) },
-  { kind: 'film',     video: v('rewynd-amazon', 'Rewynd', 'Animated product film', 'Rewynd', 'Animation & edit', '2024', '16:9') },
+  { kind: 'film',     video: v('REWYND_AMAZON_VIDEO_FINAL_4K_yrrwgl', 'Rewynd', 'Animated product film', 'Rewynd', 'Animation & edit', '2024', '16:9') },
   { kind: 'vertical', video: v('sainj', 'A Ride to Sainj', 'Travel film', 'Personal', 'Shot & edited', 'TODO', '9:16') },
-  { kind: 'film',     video: v('interior-reception', 'Reception & Workspace', 'Interior film', 'TODO', 'Shot & edited', 'TODO', '16:9') },
+  { kind: 'film',     video: v('Copy_of_Interior_Reception_work_space_ifqs58', 'Reception & Workspace', 'Interior film', 'TODO', 'Shot & edited', 'TODO', '16:9') },
   { kind: 'vertical', video: v('dwarka', 'Dwarka', 'Travel film', 'Personal', 'Shot & edited', '2025', '9:16', { categoryId: 'documentary' }) },
   { kind: 'film',     video: v('kankotri-lekhan', 'Kankotri Lekhan', 'Wedding ritual', 'TODO', 'Shot & edited', 'TODO', '16:9', { categoryId: 'wedding-film' }) },
   { kind: 'reels', title: 'Reels', desc: 'Short-form work for local brands.', videos: [
     v('reel-fortuner-ppf', 'Fortuner PPF', 'Reel', 'Dharti Car Accessories', 'Shot & edited', '2025', '9:16'),
     v('reel-scorpio-ceramic', 'Scorpio Ceramic', 'Reel', 'Dharti Car Accessories', 'Shot & edited', '2025', '9:16'),
     v('reel-velar-mats', 'Velar Floor Mats', 'Reel', 'Dharti Car Accessories', 'Shot & edited', '2025', '9:16'),
-    v('reel-achija', 'Achija', 'Restaurant reel', 'Achija Restaurant', 'Shot & edited', 'TODO', '9:16'),
+    v('Copy_of_Achija_Restaurant_video_by_JAINAM_i3cs75', 'Achija', 'Restaurant reel', 'Achija Restaurant', 'Shot & edited', 'TODO', '9:16'),
   ]},
   // Optional extras: uncomment to add two more 16:9 walls before Reels
   // { kind: 'film', video: v('jay-ambe-flower-mart', 'Jay Ambe Flower Mart', 'Wedding decor', 'Jay Ambe Flower Mart', 'Shot & edited', 'TODO', '16:9') },
