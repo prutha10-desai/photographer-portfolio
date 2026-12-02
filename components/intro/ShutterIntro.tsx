@@ -1,12 +1,29 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { INTRO_DONE_EVENT } from "@/lib/intro/gate";
+import { INTRO_DONE_EVENT, introCreep } from "@/lib/intro/gate";
 import { createLoadProgress } from "@/lib/intro/loadProgress";
 import type { IntroScene } from "@/lib/intro/scene";
 import "./intro.css";
 
 type Mode = "play" | "fade" | "skip";
+
+declare global {
+  interface Window {
+    /** Last value the boot script showed on the counter (0–1). */
+    __jbIntroP?: number;
+    /** Set once this component drives the counter, which stops the boot script's loop. */
+    __jbIntroLive?: boolean;
+  }
+}
+
+// Start fetching three.js + the scene as soon as this chunk runs, not after hydration.
+type SceneModule = typeof import("@/lib/intro/scene");
+let scenePromise: Promise<SceneModule> | null = null;
+const loadScene = () => (scenePromise ??= import("@/lib/intro/scene"));
+if (typeof window !== "undefined" && document.documentElement.dataset.intro === "play") {
+  loadScene().catch(() => {});
+}
 
 const noSubscribe = () => () => {};
 const readMode = (): Mode => {
@@ -32,7 +49,6 @@ export function ShutterIntro() {
   const brkRef = useRef<HTMLDivElement | null>(null);
   const afRef = useRef<HTMLSpanElement | null>(null);
   const pctRef = useRef<HTMLSpanElement | null>(null);
-  const barRef = useRef<HTMLElement | null>(null);
   const flashRef = useRef<HTMLDivElement | null>(null);
   const blkRef = useRef<HTMLDivElement | null>(null);
   const skipRef = useRef<() => void>(() => {});
@@ -69,6 +85,7 @@ export function ShutterIntro() {
       scene?.dispose();
       scene = null;
       html.dataset.introState = "done";
+      html.style.removeProperty("--intro-p");
       site?.removeAttribute("inert");
       setGone(true);
       window.dispatchEvent(new Event(INTRO_DONE_EVENT));
@@ -103,7 +120,9 @@ export function ShutterIntro() {
     let fading = false;
     let skipRequested = false;
     let sceneFrames = 0;
-    let shown = 0;
+    // pick up exactly where the boot script's counter was, then stop its loop
+    let shown = window.__jbIntroP ?? 0;
+    window.__jbIntroLive = true;
     let last = performance.now();
     let lastPct = -1;
     const pointer = { x: 0, y: 0 };
@@ -141,20 +160,25 @@ export function ShutterIntro() {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
 
+      // three.js still hasn't rendered after 20 s: plain counter + fade instead
+      if (!scene && !noGL && progress.sceneGaveUp()) noWebGL();
       const loaded = progress.done();
-      // loading gave up (8 s) before three.js even arrived: plain counter + fade instead
-      if (loaded && !scene && !noGL) noWebGL();
-      shown += ((loaded ? 1 : progress.value()) - shown) * Math.min(1, dt * 7);
+      // real progress or the time-based creep, whichever is ahead; eased and never going backwards
+      const target = loaded ? 1 : Math.max(progress.value(), introCreep(now));
+      shown = Math.max(shown, shown + (target - shown) * Math.min(1, dt * (loaded ? 6 : 4)));
       const pct = Math.round(shown * 100);
       if (pct !== lastPct) {
         lastPct = pct;
         if (pctRef.current) pctRef.current.textContent = String(pct).padStart(3, "0");
       }
-      if (barRef.current) barRef.current.style.transform = `scaleX(${shown.toFixed(4)})`;
+      html.style.setProperty("--intro-p", shown.toFixed(4));
 
       if (scene) {
         const out = scene.frame(dt, pointer, loaded);
-        if (++sceneFrames === 1) progress.sceneReady();
+        if (++sceneFrames === 1) {
+          progress.sceneReady();
+          shell.classList.add("is-live"); // fades the canvas in and the CSS placeholder out
+        }
         if (out.k !== null) {
           // cut a growing, rotating hexagon out of the overlay (even-odd), centred on the lens
           const w = shell.clientWidth,
@@ -178,7 +202,7 @@ export function ShutterIntro() {
     };
     raf = requestAnimationFrame(tick);
 
-    import("@/lib/intro/scene")
+    loadScene()
       .then(({ createIntroScene }) => {
         if (cancelled || finished || noGL) return;
         try {
@@ -196,6 +220,7 @@ export function ShutterIntro() {
       cancelAnimationFrame(raf);
       timers.forEach((t) => window.clearTimeout(t));
       progress.dispose();
+      html.style.removeProperty("--intro-p");
       scene?.dispose();
       scene = null;
       window.removeEventListener("pointermove", onPointer);
@@ -208,6 +233,17 @@ export function ShutterIntro() {
 
   return (
     <div id="intro-shell" ref={shellRef}>
+      {/* CSS-only placeholder: animates from first paint, before React or three.js have loaded */}
+      <div className="intro-pre" aria-hidden="true">
+        <div className="intro-pre-glow" />
+        <div className="intro-pre-brk">
+          <i />
+          <i />
+          <i />
+          <i />
+          <span className="intro-af">AF · searching</span>
+        </div>
+      </div>
       <canvas className="intro-gl" ref={canvasRef} aria-hidden="true" />
       <div className="intro-hud" aria-hidden="true">
         <div className="intro-tl">
@@ -224,20 +260,25 @@ export function ShutterIntro() {
             AF · searching
           </span>
         </div>
-        <div className="intro-bl">
-          <span className="intro-phase" ref={phaseRef}>
-            Setting up the shot
-          </span>
-          <span ref={ltRef}>Loading</span>
-        </div>
-        <div className="intro-br">
+        <div className="intro-foot">
+          <div className="intro-bl">
+            <span className="intro-phase" ref={phaseRef}>
+              Setting up the shot
+            </span>
+            <span className="intro-lt" ref={ltRef}>
+              Loading
+            </span>
+          </div>
           <div className="intro-pct">
-            <span ref={pctRef}>000</span>
+            {/* the boot script counts here before hydration */}
+            <span id="intro-pct" ref={pctRef} suppressHydrationWarning>
+              000
+            </span>
             <sup>%</sup>
           </div>
         </div>
         <div className="intro-bar">
-          <i ref={barRef} />
+          <i />
         </div>
       </div>
       <div className="intro-blk" ref={blkRef} />
