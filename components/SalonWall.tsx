@@ -333,41 +333,12 @@ export function SalonWall({ projects, hidden, enabled, busy, onOpen, onBack, onN
 
   const style = { "--H": height, "--Ht": tabletHeight } as CSSProperties;
   const count = `${pad(works.length)} ${works.length === 1 ? "work" : "works"} on the wall`;
-  const more = (label: string) =>
-    onNext && (
-      <>
-        {" · "}
-        <button type="button" className="link salon__more" onClick={() => onNext()}>
-          {label}
-        </button>
-      </>
-    );
 
   const bar = (
     <footer className={`salon__bar ${column ? "salon__bar--column" : ""}`} ref={barRef}>
       <div className="salon__title">
         <h1 className="salon__h">Selected Works</h1>
         <span className="xs salon__count">{count}</span>
-      </div>
-      <div className="salon__end">
-        <p className="xs salon__hint">
-          <span className="fine">
-            Move to look around · Click a frame to open
-            {more("Scroll for categories ↓")}
-          </span>
-          <span className="coarse">
-            Tap a frame to open
-            {more("Categories ↓")}
-          </span>
-        </p>
-        {onBack && (
-          <button type="button" className="link xs salon__back" onClick={() => onBack()}>
-            Back
-            <svg className="hero__arrow is-up" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
-              <path d="M6 1v10M1.5 6.5 6 11l4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.1" />
-            </svg>
-          </button>
-        )}
       </div>
     </footer>
   );
