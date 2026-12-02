@@ -53,10 +53,10 @@ export const rooms: Room[] = [
     p('vk-old-city', 'Old city', 'TODO'),
   ]},
   { slug: 'gt-cup', title: 'GT Cup', desc: 'Panning at track speed.', place: 'TODO', year: '2025', photos: [
-    p('gtcup-pan-1', 'Pan I', 'TODO track · 2025'),
-    p('gtcup-lean', 'Leaning in', 'TODO track · 2025'),
-    p('gtcup-exhaust', 'Exhaust', 'TODO track · 2025'),
-    p('gtcup-pan-2', 'Pan II', 'TODO track · 2025'),
+    p('DSC02843_eksaxc', 'Pan I', 'TODO track · 2025'),
+    p('DSC03058_gfzldw', 'Leaning in', 'TODO track · 2025'),
+    p('DSC03513_j6uttu', 'Exhaust', 'TODO track · 2025'),
+    p('DSC02982_fqdrbc', 'Pan II', 'TODO track · 2025'),
   ]},
   { slug: 'monsoon', title: 'Monsoon', desc: 'Fog on the tracks after the rain.', place: 'TODO', year: '2025', photos: [
     p('IMG_20250806_110739_obzthu', 'Path in fog', 'TODO · 2025'),
@@ -72,7 +72,7 @@ export const rooms: Room[] = [
   { slug: 'dhi-by-dhara', title: 'Dhi by Dhara', desc: 'Product stills for a handmade brooch label.', place: 'Studio', year: 'TODO', categoryId: 'fashion', photos: [
     p('dhi-umbrella', 'Umbrella', 'Studio'),
     p('dhi-paisley', 'Paisley', 'Studio'),
-    p('dhi-leaf', 'Leaf', 'Studio'),
+    p('IMG-20250829-WA0004_vziedm', 'Leaf', 'Studio'),
     p('dhi-bird', 'Bird', 'Studio'),
   ]},
   { slug: 'classic-cars', title: 'Classic cars', desc: 'Chrome and paint at a vintage car show.', place: 'TODO', year: '2025', photos: [
@@ -83,9 +83,9 @@ export const rooms: Room[] = [
     p('DSC00883_j3ue1i', 'Open Car', 'TODO · 2025')
   ]},
   { slug: 'engagement', title: 'Engagement', desc: 'Rings, family and a lot of laughing.', place: 'TODO', year: 'TODO', photos: [
-    p('engagement-rings', 'Rings', 'TODO'),
-    p('engagement-laugh', 'Laugh', 'TODO'),
-    p('engagement-hands', 'Hands', 'TODO'),
+    p('DSC03398_sixxsu', 'Rings', 'TODO'),
+    p('DSC03373_pop92n', 'Laugh', 'TODO'),
+    p('DSC03010_h8szz0', 'Hands', 'TODO'),
     p('engagement-garden', 'Garden', 'TODO'),
   ]},
   { slug: 'rewynd', title: 'Rewynd', desc: 'Packaging and table shots for a snack brand.', place: 'Studio', year: 'TODO', photos: [
