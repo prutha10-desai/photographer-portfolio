@@ -88,7 +88,11 @@ export function createIntroScene(canvas: HTMLCanvasElement, hud: HudEls): IntroS
     const h = canvas.clientHeight || window.innerHeight;
     renderer.setSize(w, h, false);
     cam.aspect = w / h;
-    camHome.z = cam.aspect < 0.8 ? 6.2 : 4.5; // pull back on phones so he stays in frame
+    // Keep ~1.5 m of width in frame on any screen shape: pulls back smoothly as the screen gets
+    // narrower (no jump at a breakpoint), and centres him more on portrait phones.
+    const fit = 0.75 / (Math.tan(THREE.MathUtils.degToRad(15)) * cam.aspect);
+    camHome.z = Math.min(7, Math.max(4.5, fit));
+    camHome.x = 0.36 * Math.min(1, cam.aspect);
     cam.updateProjectionMatrix();
   };
 
