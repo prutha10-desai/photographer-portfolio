@@ -204,7 +204,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--edge) calc(var(--edge) - 2px);
+  padding: 0 calc(var(--edge) + env(safe-area-inset-right, 0px))
+    calc(var(--edge) + env(safe-area-inset-bottom, 0px)) calc(var(--edge) + env(safe-area-inset-left, 0px));
   pointer-events: none;
 }
 .hero__bar > * {
@@ -301,11 +302,23 @@
   .hero__line--last {
     font-size: 11.6vw;
   }
+  /* the 680px desktop floor would push the bottom bar below a phone's screen */
+  .home {
+    min-height: 0;
+  }
   .hero__rec {
     display: none;
   }
+  /* Enter sits centred, lifted clear of the browser's toolbar and the home indicator */
+  .hero__bar {
+    justify-content: center;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+  .hero__enter {
+    margin-left: 0;
+  }
   .hero .caption {
-    bottom: 92px;
+    bottom: 104px;
     padding: 0 var(--edge);
   }
 }
