@@ -1,18 +1,20 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore, type Ref } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import type { Project } from "@/types/project";
 import type { Via } from "@/components/HomeStage";
-import { categoriesWithWork, type Category } from "@/data/categories";
+import { photoCategories, videoCategories, type Category } from "@/lib/catalog";
 import { writeScene } from "@/lib/session";
 import { BackToTop } from "@/components/exhibition/BackToTop";
 
 /**
- * Home's quick actions, below the Salon Wall: every category that has work,
- * Photography on the left and Videos on the right. A row links straight to
- * that category on /photography or /videos (see Exhibition's hash jump).
+ * Home's quick actions, below the Salon Wall: the same categories the
+ * /photography and /videos pages show (lib/catalog), Photography on the left
+ * and Videos on the right. A row opens that category: /photography?c=<slug>
+ * or /videos?c=<slug>. Add a room in data/photography.ts or a video in
+ * data/videos.ts and it shows up here too.
  *
  * Two placements:
  *   scene   desktop and tablet: Home's third scene, moved in by HomeStage
@@ -49,9 +51,9 @@ const SCROLL_SETTLE_MS = 250;
 const noSubscribe = () => () => {};
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export function CategoryIndex({ projects, variant, hidden = false, enabled = true, onTop, onBack, ref }: Props) {
-  const stills = useMemo(() => categoriesWithWork("photography", projects), [projects]);
-  const films = useMemo(() => categoriesWithWork("video", projects), [projects]);
+export function CategoryIndex({ variant, hidden = false, enabled = true, onTop, onBack, ref }: Props) {
+  const stills = photoCategories;
+  const films = videoCategories;
   const sectionRef = useRef<HTMLElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const scene = variant === "scene";
@@ -201,6 +203,8 @@ export function CategoryIndex({ projects, variant, hidden = false, enabled = tru
             title="Photography"
             kind="Stills"
             navLabel="Photography categories"
+            path="/photography"
+            noun="photographs"
             list={stills}
             start={1}
             onPick={remember}
@@ -211,6 +215,8 @@ export function CategoryIndex({ projects, variant, hidden = false, enabled = tru
             title="Videos"
             kind="Films"
             navLabel="Film categories"
+            path="/videos"
+            noun="films"
             list={films}
             start={stills.length + 1}
             onPick={remember}
@@ -238,13 +244,17 @@ interface ColumnProps {
   title: string;
   kind: string;
   navLabel: string;
+  /** The category page: "/photography" or "/videos". */
+  path: string;
+  /** For the row's label: "photographs" or "films". */
+  noun: string;
   list: Category[];
   /** Number of the first row. */
   start: number;
   onPick: () => void;
 }
 
-function Column({ title, kind, navLabel, list, start, onPick }: ColumnProps) {
+function Column({ title, kind, navLabel, path, noun, list, start, onPick }: ColumnProps) {
   return (
     <div className="qa__col">
       <div className="qa__col-head">
@@ -253,13 +263,12 @@ function Column({ title, kind, navLabel, list, start, onPick }: ColumnProps) {
       </div>
       <nav className="qa-list" aria-label={navLabel}>
         {list.map((c, i) => {
-          const photo = c.type === "photography";
           return (
             <Link
-              key={c.id}
-              href={`${photo ? "/photography" : "/videos"}#${c.id}`}
+              key={c.slug}
+              href={`${path}?c=${encodeURIComponent(c.slug)}`}
               className="qa-row"
-              aria-label={`${c.label}, go to ${photo ? "photographs" : "films"}`}
+              aria-label={`${c.label}, go to ${noun}`}
               onClick={onPick}
             >
               <span className="xs qa__muted qa-row__no">{pad(start + i)}</span>
