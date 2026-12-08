@@ -32,7 +32,8 @@ function isAvailable(src?: string): boolean {
 export function withAvailableMedia(project: Project): Project {
   const images = project.images
     ?.map((img): ProjectImage => (typeof img === "string" ? { src: img } : img))
-    .filter((img) => isAvailable(img.src));
+    // a Cloudinary id needs no local file
+    .filter((img) => !!img.id || isAvailable(img.src));
   return {
     ...project,
     thumbnail: isAvailable(project.thumbnail) ? project.thumbnail : "",
