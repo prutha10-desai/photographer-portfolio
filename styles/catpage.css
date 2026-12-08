@@ -253,6 +253,14 @@ body:has(.cat-page) {
   opacity: 0;
 }
 
+/* ───────── Footer: Home's signature + credit (.qa__credit), on the light palette ───────── */
+.cat-page .cp-credit {
+  --muted: var(--c-muted);
+  margin: 0 var(--cp-pad);
+  padding-bottom: 48px;
+  border-top-color: rgba(28, 27, 25, 0.14);
+}
+
 /* ───────── Photography: pairs of uncropped photos ───────── */
 .cp-photos {
   max-width: 1440px;
