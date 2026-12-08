@@ -22,6 +22,13 @@ export function cldUrl(id: string, width = 1600, quality: number | "auto" = "aut
 export const cldLoader = ({ src, width, quality }: { src: string; width: number; quality?: number }) =>
   cldUrl(src, width, quality ?? "auto");
 
+/**
+ * For a `src` that may be either a local file ("/media/...") or a Cloudinary
+ * public id ("info/portrait"): the loader to give next/image, or undefined
+ * for a local file.
+ */
+export const loaderFor = (src: string) => (src.startsWith("/") || src.startsWith("http") ? undefined : cldLoader);
+
 let warned = false;
 /** Logs, once per page load, that the cloud name is missing (call from the browser). */
 export function warnIfNoCloudinary() {
