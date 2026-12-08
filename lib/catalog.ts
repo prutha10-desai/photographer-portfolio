@@ -50,16 +50,38 @@ export interface PhotoItem {
   key: string;
 }
 
-/** One category per room, in rooms order. */
-export const photoCategories: Category[] = rooms.map((r) => ({ slug: r.slug, label: shown(r.title) || r.slug }));
+/**
+ * The rooms as the page shows them: photos without a Cloudinary id yet
+ * (p('', …) slots still to fill) are left out, so are rooms with none left,
+ * and only the first room of a repeated slug is kept (a slug must be unique).
+ */
+const shownRooms: { room: Room; photos: Photo[] }[] = (() => {
+  const seen = new Set<string>();
+  const out: { room: Room; photos: Photo[] }[] = [];
+  for (const room of rooms) {
+    const photos = room.photos.filter((ph) => ph.id.trim() !== "");
+    if (seen.has(room.slug)) {
+      if (process.env.NODE_ENV !== "production") {
+        console.warn(`[photography] two rooms use the slug "${room.slug}" (data/photography.ts): "${room.title}" is hidden until it has its own slug.`);
+      }
+      continue;
+    }
+    seen.add(room.slug);
+    if (photos.length) out.push({ room, photos });
+  }
+  return out;
+})();
 
-/** Every photo of every room, in data order. */
-export const allPhotos: PhotoItem[] = rooms.flatMap((room) =>
-  room.photos.map((photo) => ({ photo, room, key: `${room.slug}/${photo.id}` })),
+/** One category per room with photos, in rooms order. */
+export const photoCategories: Category[] = shownRooms.map(({ room }) => ({ slug: room.slug, label: shown(room.title) || room.slug }));
+
+/** Every shown photo of every room, in data order. */
+export const allPhotos: PhotoItem[] = shownRooms.flatMap(({ room, photos }) =>
+  photos.map((photo, i) => ({ photo, room, key: `${room.slug}/${i}/${photo.id}` })),
 );
 
 export const photosByRoom: Record<string, PhotoItem[]> = Object.fromEntries(
-  rooms.map((room) => [room.slug, allPhotos.filter((it) => it.room === room)]),
+  shownRooms.map(({ room }) => [room.slug, allPhotos.filter((it) => it.room === room)]),
 );
 
 /** The photo modal's project for a mixed list (ALL): the photos in the order shown. */
