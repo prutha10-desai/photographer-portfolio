@@ -32,9 +32,12 @@ const v = (id: string, title: string, category: string, client: string, role: st
 
 export const walls: Wall[] = [
   { kind: 'vertical', video: 
-    v('Copy_of_Dhi_by_dhara_emoziu', 'Dhii Brooch', 'Product ad', 'Dhi by Dhara', 'Shot & edited', 'TODO', '9:16', { categoryId: 'commercial' }) },
-  { kind: 'film',     video: 
-    v('vk-teaser', 'Vishv & Krishna', 'Pre-wedding teaser', 'Vishv & Krishna', 'Shot & edited', 'TODO', '16:9') },
+    v('Copy_of_Dhi_by_dhara_emoziu', 'Dhii Brooch', 'Product ad', 'Dhi by Dhara', 'Shot & edited', 'TODO', '9:16', { categoryId: 'commercial', poster: 8, previewStart: 7 }) /* opens on black: poster at 8 s shows the umbrella brooch */ },
+  { kind: 'vertical', video: 
+    v('DHII_BROOCH_AD_by_JAINAM_4K_60FPS_bm46lb', 'Dhii Brooch', 'Product ad', 'Dhi by Dhara', 'Shot & edited', 'TODO', '9:16', { categoryId: 'commercial' }) },
+  // Hidden: 'vk-teaser' is not on Cloudinary (404). Put the real public id here and uncomment.
+  // { kind: 'film',     video:
+  //   v('vk-teaser', 'Vishv & Krishna', 'Pre-wedding teaser', 'Vishv & Krishna', 'Shot & edited', 'TODO', '16:9') },
   { kind: 'vertical', video: 
     v('Copy_of_Welcome_to_Zanskar_JAINAM_BHAVSAR_xpvnbn', 'Welcome to Zanskar', 'Travel film', 'Personal', 'Shot & edited', 'TODO', '9:16', { categoryId: 'cinematography' }) },
   { kind: 'film',     video: 
@@ -48,19 +51,17 @@ export const walls: Wall[] = [
   { kind: 'vertical', video: 
     v('Copy_of_AADHYA_BIRTHDAY_txebme', 'Aadhya Birthday', 'Reel', 'Aadhya', 'Shot & edited', '2025', '9:16', { categoryId: 'documentary' }) },
   { kind: 'film',     video: 
-    v('kankotri-lekhan', 'Kankotri Lekhan', 'Wedding ritual', 'TODO', 'Shot & edited', 'TODO', '16:9', { categoryId: 'wedding-film' }) },
+    v('Copy_of_Kankotri_lekhan_01_h2zooc', 'Kankotri Lekhan', 'Wedding ritual', 'TODO', 'Shot & edited', 'TODO', '16:9', { categoryId: 'wedding-film' }) },
   { kind: 'reels', title: 'Reels', desc: 'Short-form work for local brands.', videos: [
-    v('reel-fortuner-ppf', 'Fortuner PPF', 'Reel', 'Dharti Car Accessories', 'Shot & edited', '2025', '9:16'),
+    v('FORTUNER_PPF_WORK_z0rmsk', 'Fortuner PPF', 'Reel', 'Dharti Car Accessories', 'Shot & edited', '2025', '9:16'),
     v('Scorpio_Classic_CERAMIC_COATING_hbldpa', 'Scorpio Ceramic', 'Reel', 'Dharti Car Accessories', 'Shot & edited', '2025', '9:16'),
     v('Velar_floor_mats_dh8bg2', 'Velar Floor Mats', 'Reel', 'Dharti Car Accessories', 'Shot & edited', '2025', '9:16'),
     v('Copy_of_Achija_Restaurant_video_by_JAINAM_i3cs75', 'Achija', 'Restaurant reel', 'Achija Restaurant', 'Shot & edited', 'TODO', '9:16'),
+    v('Matheran_01_guojnc', 'Matheran', 'Travel reel', 'Matheran', 'Shot & edited', 'TODO', '9:16'),
   ]},
-  { kind: 'reels', title: 'Wedding Decor', desc: 'Floral wedding decor by Jay Ambe Flower Mart.', videos: [
-    v('Copy_of_Jay_ambe_flower_mart_01_cxpbrr', 'Floral Decor I', 'Wedding decor', 'Jay Ambe Flower Mart', 'Shot & edited', '2025', '9:16'),
-    v('Copy_of_Jay_ambe_flower_mart_02_ogpvi7', 'Floral Decor II', 'Wedding decor', 'Jay Ambe Flower Mart', 'Shot & edited', '2025', '9:16'),
-  ]},
-  // Optional extra: uncomment to add another 16:9 wall
-  // { kind: 'film', video: v('matheran', 'Matheran', 'Travel film', 'Personal', 'Shot & edited', 'TODO', '16:9') },
+  // Optional extras: uncomment to add two more 16:9 walls before Reels
+  { kind: 'film', video: v('Copy_of_Jay_ambe_flower_mart_01_cxpbrr', 'Jay Ambe Flower Mart', 'Wedding decor', 'Jay Ambe Flower Mart', 'Shot & edited', 'TODO', '16:9') },
+  { kind: 'film', video: v('Copy_of_Jay_ambe_flower_mart_02_ogpvi7', 'Jay Ambe Flower Mart II', 'Wedding decor', 'Jay Ambe Flower Mart', 'Shot & edited', 'TODO', '16:9') },
 ];
 
 /* ───────────────────────── TODO placeholders ───────────────────────── */
