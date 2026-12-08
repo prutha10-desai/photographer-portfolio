@@ -14,12 +14,15 @@ export type Category = { id: string; label: string; type: 'photography' | 'video
 
 export const categories: Category[] = [
   // Photography (stills), in this order
+  { id: 'pre-wedding',   label: 'Pre-wedding',    type: 'photography' },
+  { id: 'wildlife',      label: 'Wildlife',       type: 'photography' },
   { id: 'portraits',     label: 'Portraits',      type: 'photography' },
   { id: 'travel',        label: 'Travel',         type: 'photography' },
   { id: 'fashion',       label: 'Fashion',        type: 'photography' },
   { id: 'street',        label: 'Street',         type: 'photography' },
   { id: 'landscape',     label: 'Landscape',      type: 'photography' },
   { id: 'architecture',  label: 'Architecture',   type: 'photography' },
+  { id: 'motorsport',    label: 'Motorsport',     type: 'photography' },
   { id: 'product',       label: 'Product',        type: 'photography' },
   { id: 'event-stills',  label: 'Events',         type: 'photography' },
   // Videos (films), in this order
