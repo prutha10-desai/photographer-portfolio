@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import Image from "next/image";
 import { shownPart, type Video } from "@/data/videos";
 import { cldPreview, hasCloudinary, posterLoader } from "@/lib/cloudinary";
@@ -296,7 +296,7 @@ export function ReelsWall({ title, desc, videos, onOpen, load, current }: ReelsP
       </div>
 
       <div className="reels__stage">
-        <ul className="reels__row" data-dim={playingIndex !== null ? "" : undefined}>
+        <ul className="reels__row" style={{ "--reels": Math.min(4, videos.length), "--reel-rows": Math.ceil(Math.min(4, videos.length) / 2) } as CSSProperties} data-dim={playingIndex !== null ? "" : undefined}>
           {videos.map((video, i) => (
             <li key={video.id} className={`reels__item ${playingIndex === i ? "is-on" : ""}`}>
               <button
