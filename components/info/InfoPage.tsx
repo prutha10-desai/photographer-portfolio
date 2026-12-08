@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import JBMark from "@/components/JBMark";
 import { info } from "@/data/info";
+import { loaderFor } from "@/lib/cloudinary";
 import { cameFromInside } from "@/lib/session";
 import { Darkroom } from "./Darkroom";
 import { WhatsAppLink } from "./WhatsAppLink";
@@ -37,7 +38,7 @@ export function InfoPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [close]);
 
-  // Scroll: nav gradient, hint, and the polaroids dimming once the portrait has gone.
+  // Scroll: nav gradient and the polaroids dimming once the portrait has gone.
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -47,7 +48,6 @@ export function InfoPage() {
       const y = window.scrollY;
       const vh = window.innerHeight;
       root.style.setProperty("--nav-a", Math.min(1, y / 200).toFixed(3));
-      root.classList.toggle("is-scrolled", y > 40);
       const bottom = portraitRef.current?.getBoundingClientRect().bottom ?? vh;
       const t = Math.min(1, Math.max(0, (0.55 * vh - bottom) / (0.35 * vh)));
       layerRef.current?.style.setProperty("--dim", (1 - 0.7 * t).toFixed(3));
@@ -147,7 +147,7 @@ export function InfoPage() {
             close();
           }}
         >
-          Close ×
+          Close <span className="info__x" aria-hidden="true">×</span>
         </Link>
       </header>
 
@@ -161,6 +161,7 @@ export function InfoPage() {
             ref={portraitRef}
             className="portrait"
             src={info.portrait.src}
+            loader={loaderFor(info.portrait.src)}
             alt={info.portrait.alt}
             width={info.portrait.width}
             height={info.portrait.height}
@@ -223,11 +224,6 @@ export function InfoPage() {
 
         <footer className="info__footer xs info-reveal">{info.credit}</footer>
       </main>
-
-      <p className="info__hint xs" aria-hidden="true">
-        <span className="info__hint-mouse">Move to develop the frames · Scroll</span>
-        <span className="info__hint-touch">Touch to develop the frames · Scroll</span>
-      </p>
 
     </div>
   );
