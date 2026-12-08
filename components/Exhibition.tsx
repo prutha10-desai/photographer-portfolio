@@ -59,7 +59,7 @@ export type Wall =
       hang: Hang;
     }
   | {
-      /** Videos: four short vertical reels on one wall (labelled "Reels", not numbered). */
+      /** Videos: short vertical reels side by side on one wall (not numbered); there can be several. */
       kind: "reels";
       key: string;
       place: string;
@@ -115,7 +115,9 @@ export function buildWalls(
   if (type === "video") {
     videoWalls.forEach((w) => {
       if (w.kind === "reels") {
-        walls.push({ kind: "reels", key: "reels", place: shownPart(w.title) || "Reels", seen: num, title: w.title, desc: w.desc, videos: w.videos });
+        // the first reels wall keeps the key "reels"; later ones (e.g. Wedding Decor) get their own
+        const n = walls.filter((x) => x.kind === "reels").length;
+        walls.push({ kind: "reels", key: n ? `reels-${n + 1}` : "reels", place: shownPart(w.title) || "Reels", seen: num, title: w.title, desc: w.desc, videos: w.videos });
         return;
       }
       num++;
@@ -455,7 +457,7 @@ export function Exhibition({
         if (w.kind === "entrance") return { label: "In", title: "the entrance" };
         if (w.kind === "exit") return { label: "Out", title: "the end of the reel" };
         if (w.kind === "room") return { label: pad(w.photos[0].num), title: shown(w.room.title) };
-        if (w.kind === "reels") return { label: "R", title: "Reels" };
+        if (w.kind === "reels") return { label: "R", title: w.place };
         return { label: pad(w.num), title: shownPart(w.video.title) };
       }),
     [walls],
@@ -471,7 +473,7 @@ export function Exhibition({
       const v = current.video;
       return [`Film ${current.num} of ${works}`, shownPart(v.title), shownPart(v.category).toLowerCase()].filter(Boolean).join(", ");
     }
-    if (current.kind === "reels") return `Reels, ${current.videos.length} short films`;
+    if (current.kind === "reels") return `${current.place}, ${current.videos.length} short films`;
     if (current.kind !== "room") return current.place;
     // "Room I, part 1 of 2, Wildlife, photographs 1 to 4 of 51"
     const first = current.photos[0].num;
