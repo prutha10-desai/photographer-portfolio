@@ -50,15 +50,10 @@ const watchWide = (onChange: () => void) => {
   return () => mq.removeEventListener("change", onChange);
 };
 const isWide = () => window.matchMedia(WIDE).matches;
-/** The REC timecode is hidden on phones, so it has no need to tick there. */
-const PHONE = "(max-width: 640px)";
 /** No hover: a tap selects a frame first (caption + PLAY / VIEW), a second tap opens it. */
 const TOUCH = "(hover: none)";
-const FPS = 24;
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const timecode = (frames: number) =>
-  `00:${pad(Math.floor(frames / (FPS * 60)) % 60)}:${pad(Math.floor(frames / FPS) % 60)}:${pad(frames % FPS)}`;
 
 export function ContactSheetHero({ projects, hidden, active, onEnter, onOpen, ref }: Props) {
   const copies = useSyncExternalStore(watchWide, isWide, () => false) ? 4 : 2;
@@ -68,7 +63,6 @@ export function ContactSheetHero({ projects, hidden, active, onEnter, onOpen, re
   const [selected, setSelected] = useState<string | null>(null);
 
   const sectionRef = useRef<HTMLElement | null>(null);
-  const clockRef = useRef<HTMLSpanElement | null>(null);
   const enterRef = useRef<HTMLButtonElement | null>(null);
   const hiddenRef = useRef(hidden);
   const syncClock = useRef<(() => void) | null>(null);
@@ -130,41 +124,15 @@ export function ContactSheetHero({ projects, hidden, active, onEnter, onOpen, re
     };
   }, [active, onEnter]);
 
-  // Running timecode, written straight to the DOM (no re-render 24 times a second).
-  // It and the strips rest while the hero is off screen, behind the wall, or the tab is hidden.
+  // The strips rest while the hero is off screen, behind the wall, or the tab is hidden.
   useEffect(() => {
     const section = sectionRef.current;
-    const clock = clockRef.current;
-    if (!section || !clock) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const phone = window.matchMedia(PHONE);
-    let raf = 0;
-    let last = 0;
-    let elapsed = 0;
-    let shown = -1;
+    if (!section) return;
     let inView = true;
 
-    const frame = (t: number) => {
-      elapsed += t - last;
-      last = t;
-      const f = Math.floor((elapsed / 1000) * FPS);
-      if (f !== shown) {
-        shown = f;
-        clock.textContent = timecode(f);
-      }
-      raf = requestAnimationFrame(frame);
-    };
     const sync = () => {
       const run = inView && !hiddenRef.current && !document.hidden;
       section.toggleAttribute("data-paused", !run);
-      const tick = run && !still && !phone.matches;
-      if (tick && !raf) {
-        last = performance.now();
-        raf = requestAnimationFrame(frame);
-      } else if (!tick && raf) {
-        cancelAnimationFrame(raf);
-        raf = 0;
-      }
     };
 
     const io = new IntersectionObserver(([entry]) => {
@@ -174,13 +142,10 @@ export function ContactSheetHero({ projects, hidden, active, onEnter, onOpen, re
     io.observe(section);
     syncClock.current = sync;
     document.addEventListener("visibilitychange", sync);
-    phone.addEventListener("change", sync);
     sync();
     return () => {
       io.disconnect();
       document.removeEventListener("visibilitychange", sync);
-      phone.removeEventListener("change", sync);
-      cancelAnimationFrame(raf);
       syncClock.current = null;
     };
   }, []);
@@ -358,13 +323,6 @@ export function ContactSheetHero({ projects, hidden, active, onEnter, onOpen, re
       </footer>
 
       <div className="hero__piece hero__bar xs">
-        <p className="hero__rec" aria-hidden="true">
-          <span className="hero__dot" />
-          <span className="hero__rec-label">Rec</span>
-          <span className="hero__clock" ref={clockRef}>
-            00:00:00:00
-          </span>
-        </p>
         <button ref={enterRef} type="button" className="link hero__enter" onClick={() => enter()}>
           Enter the gallery
           <svg className="hero__arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
