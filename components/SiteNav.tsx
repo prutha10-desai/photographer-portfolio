@@ -19,13 +19,15 @@ const LINKS = [
  * /videos and /photography use the light palette (styles/catpage.css), keep the
  * link groups down to 641px, and their menu adds INSTAGRAM and MAIL at the bottom.
  * The stacked name (a link home) shows only on the exhibition pages, because the home
- * hero already carries the big name. Hidden on /info, which has its own Close.
+ * hero already carries the big name. On /info it shows only on phones (≤ 640px, just
+ * the menu button); wider screens use the info page's own Home / Close.
  */
 export function SiteNav() {
   const pathname = usePathname();
   const onExhibition = pathname === "/videos" || pathname === "/photography";
   /** The light category pages: their menu button only shows ≤ 640px. */
   const light = onExhibition;
+  const onInfo = pathname === "/info";
   const [open, setOpen] = useState(false);
   const burgerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -62,7 +64,7 @@ export function SiteNav() {
       items[next].focus();
     };
     // the menu only exists below 1024px (640px on the light pages): widening the window closes it
-    const wide = window.matchMedia(light ? "(min-width: 641px)" : "(min-width: 1025px)");
+    const wide = window.matchMedia(light || onInfo ? "(min-width: 641px)" : "(min-width: 1025px)");
     const onWide = () => wide.matches && setOpen(false);
 
     window.addEventListener("keydown", onKey);
@@ -73,9 +75,7 @@ export function SiteNav() {
       window.removeEventListener("keydown", onKey);
       wide.removeEventListener("change", onWide);
     };
-  }, [open, light]);
-
-  if (pathname === "/info") return null;
+  }, [open, light, onInfo]);
 
   const close = () => setOpen(false);
   // the light pages list Photography first in the menu
@@ -83,7 +83,7 @@ export function SiteNav() {
 
   return (
     <>
-      <header className={`nav ${light ? "nav--light" : ""} ${open ? "is-menu-open" : ""}`}>
+      <header className={`nav ${light ? "nav--light" : ""} ${onInfo ? "nav--info" : ""} ${open ? "is-menu-open" : ""}`}>
         <nav className="nav__left xs" aria-label="Work">
           {LINKS.map((l) => (
             <Link
@@ -140,7 +140,7 @@ export function SiteNav() {
       <div
         id="site-menu"
         ref={menuRef}
-        className={`menu ${light ? "menu--light" : ""} ${open ? "is-open" : ""}`}
+        className={`menu ${light ? "menu--light" : ""} ${onInfo ? "menu--info" : ""} ${open ? "is-open" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-label="Menu"
@@ -159,8 +159,25 @@ export function SiteNav() {
               {l.label}
             </Link>
           ))}
-          <Link href="/info" className="menu__link" onClick={close}>
+          <Link
+            href="/info"
+            className={`menu__link ${onInfo ? "is-current" : ""}`}
+            aria-current={onInfo ? "page" : undefined}
+            onClick={close}
+          >
             Info
+          </Link>
+          {/* like the name, going home shows the hero again */}
+          <Link
+            href="/"
+            className={`menu__link ${pathname === "/" ? "is-current" : ""}`}
+            aria-current={pathname === "/" ? "page" : undefined}
+            onClick={() => {
+              close();
+              writeEntered(false);
+            }}
+          >
+            Home
           </Link>
         </nav>
         {light ? (
