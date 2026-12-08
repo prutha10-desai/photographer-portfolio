@@ -47,8 +47,13 @@ export function CategoryShell({ navLabel, categories, active, onSelect, fading, 
         </p>
 
         <div className={`cp-list ${fading ? "is-fading" : ""}`}>{children}</div>
-
       </main>
+
+      {/* the same signature + credit as Home's category index */}
+      <footer className="xs qa__muted qa__credit cp-credit" aria-hidden={covered ? true : undefined}>
+        <span className="qa__sign">Jainam Bhavsar · Photography &amp; Film</span>
+        <span>© Made by Prutha Desai</span>
+      </footer>
 
       <BackToTop
         variant="page"
