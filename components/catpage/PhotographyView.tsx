@@ -52,7 +52,13 @@ export function PhotographyView({ urlSlug }: { urlSlug: string | null }) {
   // the modal steps through exactly the list on screen
   const project = useMemo(() => {
     if (!items) return null;
-    if (active !== ALL) return roomProject(items[0]?.room ?? photosByRoom[active][0].room);
+    if (active !== ALL) {
+      const room = items[0]?.room;
+      if (!room) return null;
+      // the room's own project when nothing was left out, so the modal shows its place / year as before
+      if (room.photos.length === items.length) return roomProject(room);
+      return { ...listProject(`room-${room.slug}`, shown(room.title), items), ...roomMeta(room) };
+    }
     return listProject("all-work", "All work", items);
   }, [active, items]);
 
@@ -113,6 +119,12 @@ export function PhotographyView({ urlSlug }: { urlSlug: string | null }) {
       <ProjectModal project={open !== null ? project : null} startIndex={open ?? 0} onClose={close} />
     </>
   );
+}
+
+/** The room details the modal shows (place, year, note), without its photos. */
+function roomMeta(room: PhotoItem["room"]) {
+  const { location, year, description, categoryId } = roomProject(room);
+  return { location, year, description, categoryId };
 }
 
 const tileStyle = (ratio: number) =>
