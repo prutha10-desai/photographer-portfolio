@@ -14,6 +14,10 @@ import { CategoryIndex } from "./home/CategoryIndex";
  * a room. Pointer input only writes --nx / --ny on the section (in rAF); every
  * transform is a calc() in salon.css, so nothing re-renders as the mouse moves.
  *
+ * Frames hang inside a safe area (clear of the nav, the bottom bar and the
+ * screen edges) and are scaled together to the largest size at which no two
+ * frames or labels touch, so the wall fits any screen without crowding.
+ *
  * Tablets held upright rehang the wall as 3 · 3 · 2 (salon.css + TABLET_HANG).
  * On phones (≤ 640px, or a phone held sideways) the wall becomes a vertical
  * column instead, and the Category Index hangs at its end (elsewhere it is
@@ -61,12 +65,11 @@ interface Props {
 export const COLUMN = "(max-width: 640px), (orientation: landscape) and (max-height: 560px)";
 /** Tablet held upright: the 3 · 3 · 2 rehang, frames at 68% of the 834px design. */
 const TABLET_PORTRAIT = "(min-width: 641px) and (max-width: 1024px) and (orientation: portrait)";
-/** Tablet / small laptop on its side: the desktop hang, frames at most 72%. */
-const LANDSCAPE_SMALL = "(max-width: 1180px) and (orientation: landscape)";
 const STILL = "(prefers-reduced-motion: reduce)";
-/** The wall's design size; other screens scale the frames by --k. */
-const DESIGN_W = 1440;
-const DESIGN_H = 900;
+/** Frame scale (--k) limits: design px × k. */
+const K_MIN = 0.3;
+const K_MAX = 1.15;
+const K_MAX_TABLET = 0.9;
 const IDLE_MS = 2500;
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -77,6 +80,7 @@ export function SalonWall({ projects, hidden, enabled, busy, onOpen, onBack, onN
   const sectionRef = useRef<HTMLElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const wallRef = useRef<HTMLDivElement | null>(null);
+  const hangRef = useRef<HTMLDivElement | null>(null);
   const barRef = useRef<HTMLElement | null>(null);
 
   useImperativeHandle(
@@ -115,26 +119,83 @@ export function SalonWall({ projects, hidden, enabled, busy, onOpen, onBack, onN
     sectionRef.current?.style.setProperty("--ny", "0");
   }, [busy]);
 
-  // frame scale for screens other than the design size
+  // Frame scale: the largest --k at which every frame and its label fits the
+  // safe area with clear space around it. Frames are measured (their labels
+  // wrap, and real images can change a frame's height), so this reruns
+  // whenever the screen or a frame changes size.
   useEffect(() => {
     const section = sectionRef.current;
-    if (!section) return;
+    const hang = hangRef.current;
+    if (!section || !hang) return;
+    const columnQ = window.matchMedia(COLUMN);
+    const tabletQ = window.matchMedia(TABLET_PORTRAIT);
+    let raf = 0;
+
     const fit = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      let k: number;
-      if (window.matchMedia(TABLET_PORTRAIT).matches) {
-        k = Math.min(0.9, Math.max(0.45, 0.68 * Math.min(w / 834, h / 1112)));
-      } else {
-        k = Math.min(1.25, Math.max(0.6, Math.min(w / DESIGN_W, Math.max(680, h) / DESIGN_H)));
-        if (window.matchMedia(LANDSCAPE_SMALL).matches) k = Math.min(k, 0.72);
+      raf = 0;
+      if (columnQ.matches) return;
+      const W = hang.clientWidth;
+      const H = hang.clientHeight;
+      if (!W || !H) return; // hidden: refit when shown
+      const tablet = tabletQ.matches;
+      const slots = Array.from(hang.querySelectorAll<HTMLElement>(":scope > .salon-slot"));
+      const anchors = works.map((w) => (tablet ? w.tablet : w.slot));
+      const gx = Math.max(28, W * 0.028);
+      const gy = Math.max(22, H * 0.045);
+
+      const fits = (k: number) => {
+        section.style.setProperty("--k", k.toFixed(3));
+        const boxes = slots.map((el, i) => {
+          const w = el.offsetWidth;
+          const h = el.offsetHeight;
+          const a = anchors[i] ?? { left: 0, top: 0 };
+          return { l: (a.left / 100) * (W - w), t: (a.top / 100) * (H - h), w, h };
+        });
+        for (let i = 0; i < boxes.length; i++) {
+          const a = boxes[i];
+          if (a.w > W || a.h > H) return false;
+          for (let j = i + 1; j < boxes.length; j++) {
+            const b = boxes[j];
+            const apartX = a.l + a.w + gx <= b.l || b.l + b.w + gx <= a.l;
+            const apartY = a.t + a.h + gy <= b.t || b.t + b.h + gy <= a.t;
+            if (!apartX && !apartY) return false;
+          }
+        }
+        return true;
+      };
+
+      const max = tablet ? K_MAX_TABLET : K_MAX;
+      let k = max;
+      if (!fits(max)) {
+        let lo = K_MIN;
+        let hi = max;
+        for (let n = 0; n < 12; n++) {
+          const mid = (lo + hi) / 2;
+          if (fits(mid)) lo = mid;
+          else hi = mid;
+        }
+        k = lo;
       }
       section.style.setProperty("--k", k.toFixed(3));
     };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(fit);
+    };
+
+    // the hang box (screen size) and every frame (image ratio, fonts, label wrap)
+    const ro = new ResizeObserver(schedule);
+    ro.observe(hang);
+    hang.querySelectorAll(":scope > .salon-slot").forEach((el) => ro.observe(el));
+    columnQ.addEventListener("change", schedule);
+    tabletQ.addEventListener("change", schedule);
     fit();
-    window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
-  }, []);
+    return () => {
+      ro.disconnect();
+      columnQ.removeEventListener("change", schedule);
+      tabletQ.removeEventListener("change", schedule);
+      cancelAnimationFrame(raf);
+    };
+  }, [works]);
 
   // Desktop: pointer parallax, and an idle drift after 2.5s without movement.
   useEffect(() => {
@@ -362,9 +423,11 @@ export function SalonWall({ projects, hidden, enabled, busy, onOpen, onBack, onN
             <p className="xs salon__count">{count}</p>
             <p className="salon__intro-h">Selected Works</p>
           </div>
-          {works.map((work, i) => (
-            <SalonFrame key={work.project.id} work={work} index={i} focusable={enabled} onOpen={onOpen} />
-          ))}
+          <div className="salon__hang" ref={hangRef}>
+            {works.map((work, i) => (
+              <SalonFrame key={work.project.id} work={work} index={i} focusable={enabled} onOpen={onOpen} />
+            ))}
+          </div>
         </div>
         {/* phone column: the bar is part of the column, between the frames and the index */}
         {column && bar}
