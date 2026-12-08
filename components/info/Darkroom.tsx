@@ -3,6 +3,7 @@
 import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
 import Image from "next/image";
 import { info, type Polaroid } from "@/data/info";
+import { loaderFor } from "@/lib/cloudinary";
 
 /** ms without input before the light starts to wander by itself. */
 const IDLE_MS = 2500;
@@ -13,6 +14,22 @@ const TABLET = "(max-width: 1024px)";
 /** Largest print scale on tablets and phones (desktop: full size). */
 const TABLET_SCALE = 0.78;
 const PHONE_SCALE = 0.5;
+/** Phones: a band gets another row of prints rather than shrinking them below this. */
+const PHONE_MIN_SCALE = 0.4;
+/** Phones: minimum space between prints, in px. */
+const PHONE_GAP = 10;
+/** Vertical travel of the float animation (±12px), in px. */
+const FLOAT = 24;
+
+/** A print's frame size and the box it fills once tilted, at full size. */
+function bounds(p: Polaroid) {
+  const fw = p.w + 24;
+  const fh = p.h + 12 + 46;
+  const r = (p.rot * Math.PI) / 180;
+  const cos = Math.abs(Math.cos(r));
+  const sin = Math.abs(Math.sin(r));
+  return { fw, fh, bw: fw * cos + fh * sin, bh: fw * sin + fh * cos };
+}
 
 interface Props {
   /** The portrait: polaroids are kept out of a column as wide as it. */
@@ -51,29 +68,18 @@ export function Darkroom({ portraitRef, layerRef }: Props) {
       // prints never grow past this: full size on desktop, smaller on tablets and phones
       const cap = phone ? PHONE_SCALE : tabletQuery.matches ? TABLET_SCALE : 1;
 
+      if (phone) {
+        layoutPhone(vw, vh, gutter);
+        layer.classList.add("is-laid-out");
+        return;
+      }
+
       info.polaroids.forEach((p, i) => {
         const el = cardRefs.current[i];
         if (!el) return;
-        const fw0 = p.w + 24;
-        const fh0 = p.h + 12 + 46;
-
-        // phones: a band of prints above the text and one below it, at fixed spots (some prints sit out)
-        if (phone) {
-          el.hidden = !p.phone;
-          if (!p.phone) return;
-          // positions are the print's top-left corner; it shrinks about its centre
-          el.style.transform = `translate(${(p.phone.x * vw).toFixed(1)}px, ${(p.phone.y * vh).toFixed(1)}px) rotate(${p.rot}deg) scale(${cap})`;
-          return;
-        }
         el.hidden = false;
-
-        const r = (p.rot * Math.PI) / 180;
-        const cos = Math.abs(Math.cos(r));
-        const sin = Math.abs(Math.sin(r));
-        const fw = fw0;
-        const fh = fh0;
-        const bw = fw * cos + fh * sin;
-        const bh = fw * sin + fh * cos + 24; // + the float travel
+        const { fw, fh, bw, bh: bh0 } = bounds(p);
+        const bh = bh0 + FLOAT; // + the float travel
 
         let s = Math.min(cap, (0.96 * band) / bw, (0.92 * slot) / bh);
         // too narrow: show half-size prints peeking in from the edge, inner edge on the keep-out line
@@ -87,6 +93,64 @@ export function Darkroom({ portraitRef, layerRef }: Props) {
         el.style.transform = `translate(${(cx - fw / 2).toFixed(1)}px, ${(cy - fh / 2).toFixed(1)}px) rotate(${p.rot}deg) scale(${s.toFixed(4)})`;
       });
       layer.classList.add("is-laid-out");
+    };
+
+    /**
+     * Phones: a band of prints at the top of the screen and one at the bottom.
+     * Each band is split into as few rows as keeps the prints readable, and each
+     * row is spread across the width using the prints' rotated bounding boxes,
+     * so no two prints (float travel included) ever overlap.
+     */
+    const layoutPhone = (vw: number, vh: number, gutter: number) => {
+      const bands: Record<"top" | "bottom", number[]> = { top: [], bottom: [] };
+      info.polaroids.forEach((p, i) => {
+        const el = cardRefs.current[i];
+        if (!el) return;
+        el.hidden = !p.phone;
+        if (p.phone) bands[p.phone].push(i);
+      });
+
+      const avail = vw - 2 * gutter;
+      const place = (idx: number[], fromTop: boolean) => {
+        if (!idx.length) return;
+        const boxes = idx.map((i) => bounds(info.polaroids[i]));
+        // fewest rows that still lets the prints reach PHONE_MIN_SCALE
+        let rows: number[][] = [];
+        let s = 0;
+        for (let n = 1; n <= idx.length; n++) {
+          const per = Math.ceil(idx.length / n);
+          const split = Array.from({ length: n }, (_, r) => boxes.map((_, k) => k).slice(r * per, (r + 1) * per)).filter((r) => r.length);
+          const fit = Math.min(
+            PHONE_SCALE,
+            ...split.map((r) => (avail - PHONE_GAP * (r.length - 1)) / r.reduce((a, k) => a + boxes[k].bw, 0)),
+          );
+          rows = split;
+          s = fit;
+          if (fit >= PHONE_MIN_SCALE) break;
+        }
+
+        const rowH = rows.map((r) => Math.max(...r.map((k) => boxes[k].bh * s)) + FLOAT);
+        const total = rowH.reduce((a, h) => a + h, 0) + PHONE_GAP * (rows.length - 1);
+        let y = fromTop ? vh * 0.04 : vh * 0.97 - total;
+        rows.forEach((r, ri) => {
+          const widths = r.map((k) => boxes[k].bw * s);
+          const free = avail - widths.reduce((a, w) => a + w, 0);
+          const gap = free / (r.length + 1); // spread evenly, with equal space at the edges
+          let x = gutter + gap;
+          const cy = y + rowH[ri] / 2;
+          r.forEach((k, j) => {
+            const p = info.polaroids[idx[k]];
+            const { fw, fh } = boxes[k];
+            const cx = x + widths[j] / 2;
+            // the card shrinks and turns about its centre: translate its unscaled box so the centre lands on (cx, cy)
+            cardRefs.current[idx[k]]!.style.transform = `translate(${(cx - fw / 2).toFixed(1)}px, ${(cy - fh / 2).toFixed(1)}px) rotate(${p.rot}deg) scale(${s.toFixed(4)})`;
+            x += widths[j] + gap;
+          });
+          y += rowH[ri] + PHONE_GAP;
+        });
+      };
+      place(bands.top, true);
+      place(bands.bottom, false);
     };
 
     layout();
@@ -217,7 +281,7 @@ function PolaroidCard({ p, ref }: { p: Polaroid; ref: (el: HTMLDivElement | null
       <div className="dr-float" style={{ animationDelay: `${p.delay}s` }}>
         <div className="pol">
           <div className="pol__photo" style={{ width: p.w, height: p.h, "--tone": p.tone } as CSSProperties}>
-            {p.src && <Image src={p.src} alt="" fill sizes={`${p.w}px`} className="pol__img" />}
+            {p.src && <Image src={p.src} loader={loaderFor(p.src)} alt="" fill sizes={`${p.w}px`} className="pol__img" />}
           </div>
           <p className="pol__caption">{p.caption}</p>
         </div>
