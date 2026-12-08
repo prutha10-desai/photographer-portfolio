@@ -165,6 +165,35 @@
   pointer-events: auto;
 }
 
+/* wider screens: Home / Close a little larger, with a bigger × */
+@media (min-width: 641px) {
+  .info__nav .link {
+    font-size: 12.5px;
+  }
+  .info__x {
+    display: inline-block;
+    font-size: 1.7em;
+    font-weight: 300;
+    line-height: 0;
+    vertical-align: -0.12em;
+    margin-left: 0.15em;
+  }
+}
+
+/* phones: the site's menu button (SiteNav) replaces Home / Close;
+   the header stays only for its scroll gradient */
+@media (max-width: 640px) {
+  .info__nav .link {
+    display: none !important; /* beats the touch-target rule below */
+  }
+}
+@media (min-width: 641px) {
+  .nav--info,
+  .menu--info {
+    display: none !important;
+  }
+}
+
 /* ───────── Column ───────── */
 .info__main {
   position: relative;
@@ -419,31 +448,6 @@ a.info__wa:focus-visible .info__wa-arrow {
   transform: none;
 }
 
-/* ───────── Hint ───────── */
-.info__hint {
-  position: fixed;
-  z-index: 5;
-  left: var(--edge);
-  bottom: calc(var(--edge) - 2px);
-  color: var(--muted);
-  pointer-events: none;
-  transition: opacity 0.5s var(--ease);
-}
-.info.is-scrolled .info__hint {
-  opacity: 0;
-}
-.info__hint-touch {
-  display: none;
-}
-@media (hover: none) {
-  .info__hint-mouse {
-    display: none;
-  }
-  .info__hint-touch {
-    display: inline;
-  }
-}
-
 /* ───────────────────────── Responsive ───────────────────────── */
 /* tablet: the contact grid keeps two columns but tightens */
 @media (max-width: 1024px) {
@@ -518,9 +522,6 @@ a.info__wa:focus-visible .info__wa-arrow {
     padding: 28px 0 32px;
     text-align: center;
   }
-  .info__hint {
-    display: none;
-  }
   .info__wa {
     padding: 20px;
     gap: 16px;
@@ -550,9 +551,6 @@ a.info__wa:focus-visible .info__wa-arrow {
   }
   .info__contact {
     margin-top: 20px;
-  }
-  .info__hint {
-    display: none;
   }
 }
 
@@ -599,8 +597,5 @@ a.info__wa:focus-visible .info__wa-arrow {
   .info-reveal {
     transform: none;
     transition: opacity 0.8s var(--ease) !important;
-  }
-  .info__hint {
-    transition-duration: 0.4s !important;
   }
 }
