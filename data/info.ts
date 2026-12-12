@@ -51,8 +51,8 @@ const polaroids: readonly Polaroid[] = [
 export const info = {
   name: "JAINAM BHAVSAR",
   quote: "“I was CREATED to CREATE.”",
-  bio: "Jainam Bhavsar is a creative photographer, graphic designer, and video editor with over 6 years of hands-on visual storytelling experience. Currently working full-time at Front Door Media Production in Gandhinagar, he specializes in wildlife, astrophotography, portrait, pre-wedding, and commercial product shoots. He handles the entire creative pipeline—from shoot planning, composition, and lighting to post-production using tools like Adobe Photoshop, Lightroom, and CapCut. In addition to photography, he designs brand assets including logos, posters, and merchandise. He combines technical precision with artistic flair to deliver impactful, high-quality visuals tailored to client needs.",
-  portrait: { src: "/media/info/portrait.jpg", alt: "Jainam Bhavsar holding a grey kitten", width: 1200, height: 1500 },
+  bio: "At 10, I slowly approached a dragonfly and captured it with a Canon SLR, and that one frame started everything. Today, I'm Jainam Bhavsar, a Gandhinagar-based photographer, graphic designer and video editor with over six years of professional experience. I shoot weddings, pre-wedding stories, fashion, portraits, products, interiors, landscapes, street, wildlife and astrophotography, and I handle everything from planning and lighting to editing and delivery. I also design logos, posters and merchandise.Off the clock, I'm a passionate gamer who captures cinematic shots inside game worlds through virtual photography.",
+  portrait: { src: "3K3A9679_g5ahnq", alt: "Jainam Bhavsar holding a grey kitten", width: 1200, height: 1500 },
   contact: {
     instagram: { label: "@thatboiiijnm", href: "https://instagram.com/thatboiiijnm" },
     phone: { label: "+91 80000 76049", href: "tel:+918000076049" },
