@@ -44,7 +44,8 @@ export function VideosView({ urlSlug }: { urlSlug: string | null }) {
   // null: ALL before the client-side shuffle has run
   const list: Video[] | null = useMemo(() => {
     if (active !== ALL) return videosByCategory[active] ?? [];
-    return order ? order.map((i) => allVideos[i]) : null;
+    // filter: an order shuffled for a longer list (before a hot reload) may point past the end
+    return order ? order.map((i) => allVideos[i]).filter(Boolean) : null;
   }, [active, order]);
 
   const rows = useMemo(() => (list ? videoRows(list) : []), [list]);

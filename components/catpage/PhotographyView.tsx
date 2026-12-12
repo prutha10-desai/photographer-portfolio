@@ -46,7 +46,8 @@ export function PhotographyView({ urlSlug }: { urlSlug: string | null }) {
   // null: ALL before the client-side shuffle has run (empty frames only)
   const items: PhotoItem[] | null = useMemo(() => {
     if (active !== ALL) return photosByRoom[active] ?? [];
-    return order ? order.map((i) => allPhotos[i]) : null;
+    // filter: an order shuffled for a longer list (before a hot reload) may point past the end
+    return order ? order.map((i) => allPhotos[i]).filter(Boolean) : null;
   }, [active, order]);
 
   // the modal steps through exactly the list on screen
