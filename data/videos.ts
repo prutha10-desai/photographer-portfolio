@@ -63,10 +63,11 @@ export const categories: VideoCategory[] = [
     slug: 'wedding-decor',
     title: 'Wedding decor',
     videos: [
-      v('Copy_of_Jay_ambe_flower_mart_01_cxpbrr', 'Jay Ambe Flower Mart', 'Jay Ambe Flower Mart', 'Shot & edited', 'TODO', '16:9'),
-      v('Jay_Ambe_Reel_-compressed_urtg4u', 'Jay Ambe Flower Mart II', 'Jay Ambe Flower Mart', 'Shot & edited', 'TODO', '16:9'),
-      v('copy_1751CFBA-5857-41F7-BFE7-02372F6C0B1B-compressed_1_twfafb', 'Jay Ambe Flower Mart III', 'Jay Ambe Flower Mart', 'Shot & edited', 'TODO', '16:9'),
-      v('Copy_of_Jay_ambe_flower_mart_02_ogpvi7', 'Jay Ambe Flower Mart IV', 'Jay Ambe Flower Mart', 'Shot & edited', 'TODO', '16:9'),
+      v('Copy_of_Jay_ambe_flower_mart_02_ogpvi7', 'Jay Ambe Flower Mart ', 'Jay Ambe Flower Mart', 'Shot & edited', 'TODO', '16:9'),
+      v('Copy_of_Jay_ambe_flower_mart_01_cxpbrr', 'Jay Ambe Flower Mart II', 'Jay Ambe Flower Mart', 'Shot & edited', 'TODO', '16:9'),
+      v('Jay_Ambe_Reel_-compressed_urtg4u', 'Jay Ambe Flower Mart III', 'Jay Ambe Flower Mart', 'Shot & edited', 'TODO', '16:9'),
+      v('copy_1751CFBA-5857-41F7-BFE7-02372F6C0B1B-compressed_1_twfafb', 'Jay Ambe Flower Mart IV', 'Jay Ambe Flower Mart', 'Shot & edited', 'TODO', '16:9'),
+      
     ],
   },
   {
