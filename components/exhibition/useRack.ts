@@ -4,7 +4,7 @@ import { useCallback, useRef } from "react";
 import { clamp, type WallSetup } from "./useWallPager";
 
 /**
- * "Rack Focus" renderer for useWallPager (Photography): the current wall
+ * "Rack Focus" renderer for useWallPager (Photos): the current wall
  * drifts up and goes out of focus while the next rises from below, out of
  * focus, and snaps sharp. Green brackets lock on in the last ~14% of the pull
  * and the focus-distance needle swings to ∞ and back.

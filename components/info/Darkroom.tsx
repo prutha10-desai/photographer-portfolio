@@ -259,7 +259,7 @@ export function Darkroom({ portraitRef, layerRef }: Props) {
       <div className="dr-layer" ref={layerRef} aria-hidden="true">
         {info.polaroids.map((p, i) => (
           <PolaroidCard
-            key={p.caption}
+            key={p.src ?? i}
             p={p}
             ref={(el) => {
               cardRefs.current[i] = el;
@@ -283,7 +283,6 @@ function PolaroidCard({ p, ref }: { p: Polaroid; ref: (el: HTMLDivElement | null
           <div className="pol__photo" style={{ width: p.w, height: p.h, "--tone": p.tone } as CSSProperties}>
             {p.src && <Image src={p.src} loader={loaderFor(p.src)} alt="" fill sizes={`${p.w}px`} className="pol__img" />}
           </div>
-          <p className="pol__caption">{p.caption}</p>
         </div>
       </div>
     </div>

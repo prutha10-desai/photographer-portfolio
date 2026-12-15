@@ -5,12 +5,12 @@
  * database (e.g. a Supabase `projects` table) — keep column names matching
  * these fields and no component needs to change.
  */
-export type ProjectType = "video" | "photography";
+export type ProjectType = "video" | "photos";
 
 /** A photograph with optional details. A plain path string works too. */
 export interface ProjectImage {
   src: string;
-  /** A Cloudinary public id (photography rooms): used instead of `src`. */
+  /** A Cloudinary public id (photos rooms): used instead of `src`. */
   id?: string;
   /** Shown on the exhibition label (otherwise "Project Title, 02"). */
   title?: string;
@@ -37,7 +37,7 @@ export interface Project {
   video?: string;
   /** Video projects: a short, silent loop played on hover on the home Salon Wall. */
   preview?: string;
-  /** Photography projects: the photographs, in order — paths or ProjectImage objects. */
+  /** Photos projects: the photographs, in order — paths or ProjectImage objects. */
   images?: (string | ProjectImage)[];
 
   client?: string;
@@ -58,7 +58,7 @@ export interface Project {
   placeholderColor?: string;
 }
 
-/** Page-level settings for the Videos and Photography exhibitions. */
+/** Page-level settings for the Videos and Photos exhibitions. */
 export interface ExhibitionSettings {
   /**
    * Full-bleed photo behind the entrance wall (a path in `public/` or a URL).

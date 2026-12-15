@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Project, ProjectType } from "@/types/project";
-import type { Room } from "@/data/photography";
+import type { Room } from "@/data/photos";
 import type { Video, Wall as VideoWall } from "@/data/videos";
 import { VideoModal, type VideoOpen } from "./VideoModal";
 import { INDEX_EVENT } from "@/lib/session";
@@ -13,15 +13,15 @@ import { ProjectModal } from "./ProjectModal";
 interface Props {
   type: ProjectType;
   projects: Project[];
-  /** Photography: the rooms from data/photography.ts. */
+  /** Photos: the rooms from data/photos.ts. */
   rooms?: Room[];
   /** Videos: the walls from data/videos.ts. */
   videoWalls?: VideoWall[];
-  /** Passed through to Exhibition: "reel" on Videos, "rack" on Photography. */
+  /** Passed through to Exhibition: "reel" on Videos, "rack" on Photos. */
   transition?: "snap" | "reel" | "rack";
 }
 
-/** Videos or Photography exhibition, with its Index and the same project modal as the home page. */
+/** Videos or Photos exhibition, with its Index and the same project modal as the home page. */
 export function ExhibitionView({ type, projects, rooms, videoWalls, transition }: Props) {
   const [open, setOpen] = useState<{ project: Project; index: number } | null>(null);
   const [indexOpen, setIndexOpen] = useState(false);

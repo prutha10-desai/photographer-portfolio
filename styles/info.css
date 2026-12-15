@@ -56,7 +56,7 @@
   }
 }
 .pol {
-  padding: 12px 12px 0;
+  padding: 12px 12px 46px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0.04)),
     #ebe6dc;
@@ -82,20 +82,6 @@
 .pol__img {
   object-fit: cover;
 }
-.pol__caption {
-  height: 46px;
-  line-height: 46px;
-  text-align: center;
-  padding: 0 6px;
-  font-style: italic;
-  font-weight: 500;
-  font-size: 17px;
-  color: #3b3631;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* ───────── Darkroom: spotlight + ring ─────────
    The light is a sheet twice the viewport with the hole at its centre, moved by
    transform, so following the pointer never repaints the gradient. */

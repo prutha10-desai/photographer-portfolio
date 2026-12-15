@@ -8,15 +8,15 @@ import { INSTAGRAM_URL, MAIL_URL } from "@/lib/contact";
 
 const LINKS = [
   { label: "Videos", href: "/videos" },
-  { label: "Photography", href: "/photography" },
+  { label: "Photos", href: "/photos" },
 ];
 
 /**
  * Global navbar.
- * Desktop: VIDEOS · PHOTOGRAPHY on the left, INFO on the right.
+ * Desktop: VIDEOS · PHOTOS on the left, INFO on the right.
  * Tablet / phone (≤ 1024px): the stacked name centred, and a two-line button on the
  * right that turns into an ✕ and opens a full-screen menu with the links stacked.
- * /videos and /photography use the light palette (styles/catpage.css), keep the
+ * /videos and /photos use the light palette (styles/catpage.css), keep the
  * link groups down to 641px, and their menu adds INSTAGRAM and MAIL at the bottom.
  * The stacked name (a link home) shows only on the exhibition pages, because the home
  * hero already carries the big name. On /info it shows only on phones (≤ 640px, just
@@ -24,7 +24,7 @@ const LINKS = [
  */
 export function SiteNav() {
   const pathname = usePathname();
-  const onExhibition = pathname === "/videos" || pathname === "/photography";
+  const onExhibition = pathname === "/videos" || pathname === "/photos";
   /** The light category pages: their menu button only shows ≤ 640px. */
   const light = onExhibition;
   const onInfo = pathname === "/info";
@@ -78,7 +78,7 @@ export function SiteNav() {
   }, [open, light, onInfo]);
 
   const close = () => setOpen(false);
-  // the light pages list Photography first in the menu
+  // the light pages list Photos first in the menu
   const menuLinks = light ? [...LINKS].reverse() : LINKS;
 
   return (

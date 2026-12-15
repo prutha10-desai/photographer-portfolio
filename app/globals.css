@@ -8,7 +8,7 @@
   --edge:clamp(16px,1.75vw,28px);
   color-scheme:dark;
 }
-/* Videos + Photography: warm ivory paper instead of black */
+/* Videos + Photos: warm ivory paper instead of black */
 body:has(.app--exhibition){
   --bg:#F4EEE4; --ink:#1F1B16; --muted:#7A7064; --hair:rgba(31,27,22,.16);
   --strip:#EAE2D5; --focus:#4E8F57;

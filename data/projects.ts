@@ -1,5 +1,6 @@
 import type { Project, ProjectImage } from "@/types/project";
 import { cldPoster, cldPreview, cldUrl, cldVideo, hasCloudinary } from "@/lib/cloudinary";
+import { rooms } from "@/data/photos";
 
 /**
  * ─────────────────────────────────────────────────────────────────────────
@@ -27,9 +28,20 @@ import { cldPoster, cldPreview, cldUrl, cldVideo, hasCloudinary } from "@/lib/cl
 /** The picture shown on the wall and in the hero. */
 const cover = (id: string) => (hasCloudinary ? cldUrl(id, 1000) : "");
 
-/** The photos a photo project opens: ["public id", "optional title"]. */
-const photos = (list: [id: string, title?: string][]): ProjectImage[] =>
-  list.map(([id, title]) => ({ src: "", id, title }));
+/** Keep homepage photo projects in sync with the photos rooms. */
+const photoWork = (...slugs: string[]): Pick<Project, "thumbnail" | "images"> => {
+  const selectedRooms = slugs.map((slug) => {
+    const room = rooms.find((candidate) => candidate.slug === slug);
+    if (!room) throw new Error(`Unknown photos room "${slug}" in data/projects.ts.`);
+    return room;
+  });
+  const images: ProjectImage[] = selectedRooms.flatMap((room) =>
+    room.photos.map(({ id, title, caption }) => ({ src: "", id, title, caption })),
+  );
+  const first = images[0];
+  if (!first?.id) throw new Error(`Photos rooms ${slugs.join(", ")} have no photos.`);
+  return { thumbnail: cover(first.id), images };
+};
 
 /** Poster, hover preview and full video, all from one Cloudinary video id. */
 const film = (id: string, { poster = 2, previewStart = 2 } = {}) =>
@@ -41,21 +53,11 @@ export const projects: Project[] = [
   {
     // wide · large, top left
     id: "project-01",
-    title: "Pre-wedding Stories",
-    category: "PRE-WEDDING",
-    categoryId: "pre-wedding",
-    type: "photography",
-    thumbnail: cover("DSC02240_cp0ksc"),
-    images: photos([
-      ["DSC02240_cp0ksc"],
-      ["DSC02299_jycacx"],
-      ["DSC01856_ssoktv"],
-      ["DSC02156_ukf89n"],
-      ["DSC03776_bzmndf", "Through the window"],
-      ["DSC00875-3_osxyk1", "Wind"],
-      ["03614_o7qxrw", "Red"],
-      ["DSC03412_iapslo", "Engagement"],
-    ]),
+    title: "Love Stories",
+    category: "WEDDING",
+    categoryId: "wedding",
+    type: "photos",
+    ...photoWork("couple"),
     description: "Couples, old streets and easy afternoons.",
     director: "Jainam Bhavsar",
     order: 1,
@@ -80,17 +82,11 @@ export const projects: Project[] = [
   {
     // wide
     id: "project-03",
-    title: "GT Cup",
-    category: "MOTORSPORT",
-    categoryId: "motorsport",
-    type: "photography",
-    thumbnail: cover("DSC02843_eksaxc"),
-    images: photos([
-      ["DSC02843_eksaxc", "Pan I"],
-      ["DSC03513_j6uttu", "Exhaust"],
-      ["DSC03058_gfzldw", "Leaning in"],
-      ["DSC02982_fqdrbc", "Pan II"],
-    ]),
+    title: "Automobiles",
+    category: "AUTOMOBILES",
+    categoryId: "automobiles",
+    type: "photos",
+    ...photoWork("auto-mobiles"),
     description: "Panning at track speed.",
     director: "Jainam Bhavsar",
     year: "2025",
@@ -103,15 +99,8 @@ export const projects: Project[] = [
     title: "Portraits",
     category: "PORTRAITS",
     categoryId: "portraits",
-    type: "photography",
-    thumbnail: cover("DSC04423-3_ics4xn"),
-    images: photos([
-      ["DSC04061_kqocpy"],
-      ["DSC04096_vxtlhe"],
-      ["DSC04423-3_ics4xn"],
-      ["DSC07395_bi1rvm"],
-      ["DSC07494_kkwjca"],
-    ]),
+    type: "photos",
+    ...photoWork("portraits-1"),
     director: "Jainam Bhavsar",
     order: 4,
     placeholderColor: "#2B2622",
@@ -122,16 +111,8 @@ export const projects: Project[] = [
     title: "Wildlife",
     category: "WILDLIFE",
     categoryId: "wildlife",
-    type: "photography",
-    thumbnail: cover("leopard_01_zzylx3"),
-    images: photos([
-      ["leopard_01_zzylx3", "Leopard"],
-      ["Common_Kestrel_gqvahz", "Common kestrel"],
-      ["Bamboo_Pit_Viper_New_05__mdj8m3", "Bamboo pit viper"],
-      ["IMG_20240101_031017.png_1_fiixoh", "Barn owl"],
-      ["IMG_20240104_225252.png_lrhsjo", "Desert foxes"],
-      ["IMG_20240801_084118_ba2uuo", "Pelican"],
-    ]),
+    type: "photos",
+    ...photoWork("wildlife"),
     description: "Patience, low light, and the moment an animal looks back.",
     director: "Jainam Bhavsar",
     order: 5,
@@ -155,19 +136,11 @@ export const projects: Project[] = [
   {
     // wide
     id: "project-07",
-    title: "Product Stills",
+    title: "Product Shoot",
     category: "COMMERCIAL",
     categoryId: "product",
-    type: "photography",
-    thumbnail: cover("Copy_of_Black_pepper_peanut_krj48s"),
-    images: photos([
-      ["Copy_of_Black_pepper_peanut_krj48s", "Rewynd · Black pepper"],
-      ["lime_chilli_peanut_vycqs0", "Rewynd · Lime & chilli"],
-      ["DSC09816_ci1dnw", "Dhi by Dhara · Umbrella"],
-      ["IMG-20250829-WA0004_vziedm", "Dhi by Dhara · Gift box"],
-      ["DSC09874_vdjf1s", "Dhi by Dhara · Bird"],
-      ["DSC01019_ayfsky", "Yellow and blue"],
-    ]),
+    type: "photos",
+    ...photoWork("product", "dhi-by-dhara"),
     description: "Packaging, products and chrome.",
     director: "Jainam Bhavsar",
     order: 7,
@@ -176,17 +149,12 @@ export const projects: Project[] = [
   {
     // small wide
     id: "project-08",
-    title: "Stepwell",
-    category: "ARCHITECTURE",
-    categoryId: "architecture",
-    type: "photography",
-    thumbnail: cover("DSC01445_uddxqz"),
-    images: photos([
-      ["DSC01445_uddxqz", "Light at the end"],
-      ["DSC01403_afepn3", "Corridor"],
-      ["DSC01491_qu0lrr", "Steps"],
-    ]),
-    description: "Carved stone, and light falling five storeys down.",
+    title: "Street Photos",
+    category: "EVERYDAY FRAMES",
+    categoryId: "everyday-frames",
+    type: "photos",
+    ...photoWork("everyday-frames"),
+    description: "Storytelling through everyday moments.",
     director: "Jainam Bhavsar",
     order: 8,
     placeholderColor: "#6F8A5F",

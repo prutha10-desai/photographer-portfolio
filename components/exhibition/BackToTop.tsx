@@ -16,7 +16,7 @@ interface Props {
   /**
    * "fixed" (default): floats bottom-right and shows once the walk has moved on.
    * "inline": sits in the page's flow, always visible; `onTop` does the work.
-   * "page": the window scrolls (/photography, /videos). Shows once `sentinel`
+   * "page": the window scrolls (/photos, /videos). Shows once `sentinel`
    * (placed one viewport down) has scrolled past, lifts itself clear of `avoid`,
    * and focuses `focusSelector` after scrolling to the top.
    */

@@ -1,5 +1,5 @@
 /**
- * Room walls on /photography: how a room's photographs are shared between
+ * Room walls on /photos: how a room's photographs are shared between
  * walls, and where each one hangs on its wall.
  */
 

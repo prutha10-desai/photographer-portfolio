@@ -1,9 +1,9 @@
 /**
- * Derived shapes for the /photography and /videos category pages.
- * Reads data/photography.ts and data/videos.ts; never changes them.
+ * Derived shapes for the /photos and /videos category pages.
+ * Reads data/photos.ts and data/videos.ts; never changes them.
  */
-import { rooms, shown, type Photo, type Room } from "@/data/photography";
-import { shownPart, walls, type Video } from "@/data/videos";
+import { rooms, shown, type Photo, type Room } from "@/data/photos";
+import { categories as videoRooms, shownPart, walls, type Video } from "@/data/videos";
 import type { Project } from "@/types/project";
 
 export const ALL = "all";
@@ -41,7 +41,7 @@ export function pairs<T>(list: T[]): T[][] {
   return out;
 }
 
-/* ───────────────────────── Photography ───────────────────────── */
+/* ───────────────────────── Photos ───────────────────────── */
 
 export interface PhotoItem {
   photo: Photo;
@@ -62,7 +62,7 @@ const shownRooms: { room: Room; photos: Photo[] }[] = (() => {
     const photos = room.photos.filter((ph) => ph.id.trim() !== "");
     if (seen.has(room.slug)) {
       if (process.env.NODE_ENV !== "production") {
-        console.warn(`[photography] two rooms use the slug "${room.slug}" (data/photography.ts): "${room.title}" is hidden until it has its own slug.`);
+        console.warn(`[photos] two rooms use the slug "${room.slug}" (data/photos.ts): "${room.title}" is hidden until it has its own slug.`);
       }
       continue;
     }
@@ -91,7 +91,7 @@ export function listProject(id: string, title: string, items: PhotoItem[]): Proj
     title,
     category: "",
     categoryId: "",
-    type: "photography",
+    type: "photos",
     thumbnail: "",
     images: items.map(({ photo }) => ({
       src: "",
@@ -116,23 +116,14 @@ export const videoLabel = (v: Video) => (isReel(v.category) ? REELS_LABEL : show
 /** The walls flattened: a film or vertical wall gives its video, the reels wall gives its videos. */
 export const allVideos: Video[] = walls.flatMap((w) => (w.kind === "reels" ? w.videos : [w.video]));
 
-/** Distinct categories in order of first appearance, REELS last. */
-export const videoCategories: Category[] = (() => {
-  const labels: string[] = [];
-  let reels = false;
-  for (const v of allVideos) {
-    if (isReel(v.category)) reels = true;
-    else {
-      const label = videoLabel(v);
-      if (!labels.includes(label)) labels.push(label);
-    }
-  }
-  if (reels) labels.push(REELS_LABEL);
-  return labels.map((label) => ({ slug: slugify(label), label }));
-})();
+/** Categories from data/videos.ts, in their declared order. */
+export const videoCategories: Category[] = videoRooms.map(({ slug, title }) => ({ slug, label: title }));
 
 export const videosByCategory: Record<string, Video[]> = Object.fromEntries(
-  videoCategories.map((c) => [c.slug, allVideos.filter((v) => slugify(videoLabel(v)) === c.slug)]),
+  videoCategories.map((category) => [
+    category.slug,
+    allVideos.filter((video) => videoLabel(video) === category.label),
+  ]),
 );
 
 export interface VideoRow {

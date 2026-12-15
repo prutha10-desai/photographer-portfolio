@@ -11,9 +11,9 @@ import { BackToTop } from "@/components/exhibition/BackToTop";
 
 /**
  * Home's quick actions, below the Salon Wall: the same categories the
- * /photography and /videos pages show (lib/catalog), Photography on the left
- * and Videos on the right. A row opens that category: /photography?c=<slug>
- * or /videos?c=<slug>. Add a room in data/photography.ts or a video in
+ * /photos and /videos pages show (lib/catalog), Photos on the left
+ * and Videos on the right. A row opens that category: /photos?c=<slug>
+ * or /videos?c=<slug>. Add a room in data/photos.ts or a video in
  * data/videos.ts and it shows up here too.
  *
  * Two placements:
@@ -200,10 +200,10 @@ export function CategoryIndex({ variant, hidden = false, enabled = true, onTop, 
       <div className="qa__cols">
         {stills.length > 0 && (
           <Column
-            title="Photography"
+            title="Photos"
             kind="Stills"
-            navLabel="Photography categories"
-            path="/photography"
+            navLabel="Photos categories"
+            path="/photos"
             noun="photographs"
             list={stills}
             start={1}
@@ -226,7 +226,7 @@ export function CategoryIndex({ variant, hidden = false, enabled = true, onTop, 
 
       {/* 5 · footer: signature, then the credit, under one rule */}
       <footer className="xs qa__muted qa__credit">
-        <span className="qa__sign">Jainam Bhavsar · Photography &amp; Film</span>
+        <span className="qa__sign">Jainam Bhavsar · Photos &amp; Film</span>
         <span>© Made by Prutha Desai</span>
       </footer>
 
@@ -244,7 +244,7 @@ interface ColumnProps {
   title: string;
   kind: string;
   navLabel: string;
-  /** The category page: "/photography" or "/videos". */
+  /** The category page: "/photos" or "/videos". */
   path: string;
   /** For the row's label: "photographs" or "films". */
   noun: string;

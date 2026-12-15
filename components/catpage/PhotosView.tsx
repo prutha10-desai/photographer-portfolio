@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import { shown, type Photo } from "@/data/photography";
+import { shown, type Photo } from "@/data/photos";
 import { roomProject } from "@/lib/rooms";
 import { cldLoader, hasCloudinary } from "@/lib/cloudinary";
 import { ALL, allPhotos, listProject, pairs, photoCategories, photosByRoom, type PhotoItem } from "@/lib/catalog";
@@ -25,14 +25,14 @@ function describe(slug: string): string {
   return `${label}, ${photographs(photosByRoom[slug]?.length ?? 0)}`;
 }
 
-/** Reads ?c= (needs a Suspense boundary, see app/photography/page.tsx). */
-export function PhotographyFromUrl() {
+/** Reads ?c= (needs a Suspense boundary, see app/photos/page.tsx). */
+export function PhotosFromUrl() {
   const params = useSearchParams();
-  return <PhotographyView urlSlug={params.get("c")} />;
+  return <PhotosView urlSlug={params.get("c")} />;
 }
 
-/** /photography: ALL plus one category per room, photos in pairs, never cropped. */
-export function PhotographyView({ urlSlug }: { urlSlug: string | null }) {
+/** /photos: ALL plus one category per room, photos in pairs, never cropped. */
+export function PhotosView({ urlSlug }: { urlSlug: string | null }) {
   const { active, order, fading, announce, select } = useCategory({
     urlSlug,
     slugs: SLUGS,

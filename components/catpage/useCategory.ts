@@ -19,7 +19,7 @@ interface Options {
 }
 
 /**
- * The current category of a /photography or /videos page, kept in ?c=<slug>
+ * The current category of a /photos or /videos page, kept in ?c=<slug>
  * (no param for ALL). Switching fades the list out and in; ALL is reshuffled
  * on every click. The shuffle only ever runs on the client, after mount, so
  * `order` is null on the server and in the first client render.

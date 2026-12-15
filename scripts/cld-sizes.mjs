@@ -13,7 +13,7 @@ if (!cloud) {
   process.exit(1);
 }
 
-const src = await readFile('data/photography.ts', 'utf8');
+const src = await readFile('data/photos.ts', 'utf8');
 const ids = [...src.matchAll(/p\(\s*'([^']+)'/g)].map((m) => m[1]);
 const out = {};
 let blocked = 0;

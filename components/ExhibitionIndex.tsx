@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import type { Project, ProjectType } from "@/types/project";
-import { shown, type Room } from "@/data/photography";
+import { shown, type Room } from "@/data/photos";
 import { shownPart, type Wall as VideoWall } from "@/data/videos";
 import { Overlay } from "./Overlay";
 import { buildWalls, pad, roman } from "./Exhibition";
@@ -27,7 +27,7 @@ interface Group {
 /**
  * Builds the Index from the same walls the exhibition hangs, so numbers and
  * titles always match what is on the wall.
- *   Photography → one room per room, one row per photograph.
+ *   Photos → one room per room, one row per photograph.
  *   Videos      → the numbered films, then the reels.
  */
 function buildGroups(type: ProjectType, projects: Project[], rooms?: Room[], videoWalls?: VideoWall[]): Group[] {

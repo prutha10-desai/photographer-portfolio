@@ -8,7 +8,7 @@ import { PhotoViewer } from "./PhotoViewer";
 
 interface Props {
   project: Project | null;
-  /** Photography: which photo to open on (defaults to the first). */
+  /** Photos: which photo to open on (defaults to the first). */
   startIndex?: number;
   onClose: () => void;
 }
@@ -33,7 +33,7 @@ export function ProjectModal({ project, startIndex = 0, onClose }: Props) {
         <div className="modal__panel">
           <div className="modal__top">
             <h2 className="modal__title">{p.title}</h2>
-            {p.type === "photography" && count && count.total > 1 && (
+            {p.type === "photos" && count && count.total > 1 && (
               <span className="modal__counter">
                 {pad(count.i + 1)} / {pad(count.total)}
               </span>

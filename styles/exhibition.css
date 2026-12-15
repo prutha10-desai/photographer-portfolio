@@ -608,7 +608,7 @@
   }
 }
 
-/* ───────────────────────── Focus Pull entrance (Photography) ─────────────────────────
+/* ───────────────────────── Focus Pull entrance (Photos) ─────────────────────────
    The pointer's x position racks focus between the title and the photo behind it.
    FocusEntrance writes --f (0–1), --tblur, --bgblur and --bgmix on .fe per frame. */
 
@@ -899,7 +899,7 @@
 
 /* ───────────────────────── Videos page: no bottom row ─────────────────────────
    The Videos exhibition drops the place / counter row, so its back-to-top
-   button sits at the very bottom. Photography keeps both as they are. */
+   button sits at the very bottom. Photos keeps both as they are. */
 .app--exhibition[data-type="video"] .exh-chrome {
   display: none;
 }
@@ -1267,7 +1267,7 @@
   .exhibition[data-transition="reel"] .film::after{display:none}
 }
 
-/* ───────────────────────── Rack Focus transition (Photography) ─────────────────────────
+/* ───────────────────────── Rack Focus transition (Photos) ─────────────────────────
    Exhibition with transition="rack": no native scroll. useRack writes, per frame,
    visibility / opacity / z-index on each wall, transform on its [data-inner],
    filter on its [data-blur] (photo lens, or the text block at 60%), opacity on the
@@ -1331,7 +1331,7 @@
   .exhibition[data-transition="rack"] ~ .exh-chrome .exh-chrome__place{max-width:none}
 }
 
-/* ───────────────────────── Room walls (Photography) ─────────────────────────
+/* ───────────────────────── Room walls (Photos) ─────────────────────────
    One room per wall: the label (Room II · title · note · meta · numbered
    captions) beside the photographs, which RoomWall hangs in justified rows
    from their real proportions (lib/roomLayout.ts), so the frames are measured

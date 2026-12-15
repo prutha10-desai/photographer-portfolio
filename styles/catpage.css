@@ -1,5 +1,5 @@
-/* ───────────────────────── /photography and /videos: the light category pages ─────────────────────────
-   Imported by app/photography/page.tsx and app/videos/page.tsx only. Every rule is scoped to .cat-page,
+/* ───────────────────────── /photos and /videos: the light category pages ─────────────────────────
+   Imported by app/photos/page.tsx and app/videos/page.tsx only. Every rule is scoped to .cat-page,
    .nav--light or .menu--light (SiteNav adds those on these two routes), so the rest of the site keeps
    its dark palette. */
 
@@ -261,7 +261,7 @@ body:has(.cat-page) {
   border-top-color: rgba(28, 27, 25, 0.14);
 }
 
-/* ───────── Photography: pairs of uncropped photos ───────── */
+/* ───────── Photos: pairs of uncropped photos ───────── */
 .cp-photos {
   max-width: 1440px;
   margin: clamp(28px, 5vw, 56px) auto 0;

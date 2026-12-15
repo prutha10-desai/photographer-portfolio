@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, type RefObject } from "react";
 
 /**
  * Shared wall-paging engine for the exhibitions (Film Reel on Videos, Rack
- * Focus on Photography). There is no native scroll: wheel, touch and keys
+ * Focus on Photos). There is no native scroll: wheel, touch and keys
  * pull a float `target` within one wall of the current `page`, and `cur` eases
  * toward it in a requestAnimationFrame loop that stops itself once still.
  *

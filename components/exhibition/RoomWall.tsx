@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
-import { shown, type Photo, type Room } from "@/data/photography";
+import { shown, type Photo, type Room } from "@/data/photos";
 import { cldLoader, cldUrl, hasCloudinary } from "@/lib/cloudinary";
 import { hangPhotos, type Frame } from "@/lib/roomLayout";
 import { MediaImage } from "../Media";
@@ -40,7 +40,7 @@ const reported = new Set<string>();
 const at = (f: Frame): CSSProperties => ({ left: f.x, top: f.y, width: f.w, height: f.h });
 
 /**
- * A room wall on /photography: the room's label (number, title, note, meta,
+ * A room wall on /photos: the room's label (number, title, note, meta,
  * numbered captions) beside its photographs, hung in justified rows from
  * their real proportions so nothing is cropped or stretched.
  *
@@ -75,7 +75,7 @@ export function RoomWall({ room, label, photos, onOpen, load, eager, first }: Pr
     const missing = photos.filter(({ photo }) => !(photo.w && photo.h) && !reported.has(photo.id)).map(({ photo }) => photo.id);
     if (!missing.length) return;
     missing.forEach((id) => reported.add(id));
-    console.warn(`[photography] no size in data/photo-sizes.json for: ${missing.join(", ")}. Measuring on load instead (run \`npm run sizes\`).`);
+    console.warn(`[photos] no size in data/photo-sizes.json for: ${missing.join(", ")}. Measuring on load instead (run \`npm run sizes\`).`);
   }, [photos]);
 
   const ratios = useMemo(

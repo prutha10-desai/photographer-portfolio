@@ -1,6 +1,6 @@
 # Jainam Bhavsar — Portfolio
 
-A minimal, dark portfolio for photography and film: a contact-sheet hero, a
+A minimal, dark portfolio for photos and film: a contact-sheet hero, a
 horizontal gallery, two "exhibition" pages and an Info page.
 Next.js (App Router) + React + TypeScript. No backend: every project is listed
 in one file and its media sits in the `public` folder.
@@ -33,10 +33,10 @@ public/media/projects/<project-id>/   ← photos & videos for each project
 public/media/info/                    ← pictures for the Info page cards
 data/projects.ts                      ← ALL project details (edit this)
 data/info.ts                          ← Info page: bio, contact, behind-the-scenes cards
-app/                                  ← routes: / , /videos , /photography , /info
+app/                                  ← routes: / , /videos , /photos , /info
 app/globals.css                       ← colours and shared styles (dark only)
 components/ContactSheetHero.tsx       ← home hero + hand-off to the gallery
-components/Exhibition.tsx             ← Videos / Photography exhibition pages
+components/Exhibition.tsx             ← Videos / Photos exhibition pages
 components/Darkroom.tsx               ← Info page
 lib/projectService.ts                 ← data-access layer (swap for a database later)
 types/project.ts                      ← the Project shape
@@ -44,9 +44,9 @@ types/project.ts                      ← the Project shape
 
 ---
 
-## Videos and Photography exhibitions
+## Videos and Photos exhibitions
 
-**VIDEOS** (`/videos`) and **PHOTOGRAPHY** (`/photography`) open full-page "exhibitions":
+**VIDEOS** (`/videos`) and **PHOTOS** (`/photos`) open full-page "exhibitions":
 one work per full-screen wall, scrolled with the mouse, swipe, or the keyboard
 (↓ / PageDown / Space / J for the next wall, ↑ / PageUp / Shift+Space / K for the previous one,
 Home / End for the first and last). Click a work to open it in the usual project viewer.
@@ -55,7 +55,7 @@ Both pages read the same `data/projects.ts` as the home page, so there's nothing
 extra to maintain:
 
 - **Videos:** one wall per `type: "video"` project, in `order`.
-- **Photography:** each `type: "photography"` project becomes a "Room" (its title,
+- **Photos:** each `type: "photos"` project becomes a "Room" (its title,
   `description`, and a line with category · `location` · client · year), followed by one
   wall per photograph.
 
@@ -79,7 +79,7 @@ location: "Ahmedabad",                           // shown on labels and the room
 description: "A short series of quiet portraits.", // the room wall's note
 ```
 
-## Add photographs (photography project)
+## Add photographs (photos project)
 
 1. Put the files in the project's folder, e.g.
    ```
@@ -137,7 +137,7 @@ and paste its full `https://…` URL into `video` — that already works.
      id: "project-09",
      title: "Monsoon Diaries",
      category: "TRAVEL",
-     type: "photography",            // or "video"
+     type: "photos",            // or "video"
      thumbnail: "/media/projects/project-09/thumbnail.webp",
      images: ["/media/projects/project-09/image-01.jpg"],
      // video: "/media/projects/project-09/video.mp4",   ← for video projects
@@ -176,7 +176,7 @@ placeholder, and a video with no file shows "VIDEO COMING SOON".
 - **Gallery:** mouse wheel, trackpad, click-and-drag, touch swipe, ← → keys. The
   card in the centre grows. Hovering a card zooms it slightly and shows its
   category underneath. Click a card to open it.
-- **Videos / Photography** (top left): open that exhibition (the current one is underlined). The name goes back home. **INDEX** lists every work on the page.
+- **Videos / Photos** (top left): open that exhibition (the current one is underlined). The name goes back home. **INDEX** lists every work on the page.
 - **INFO** opens the Info page (`/info`). Move the mouse or a finger to light the
   behind-the-scenes cards; left alone, the light wanders. Edit the text, contact
   rows and cards in `data/info.ts`; card pictures go in `public/media/info/`.

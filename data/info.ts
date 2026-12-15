@@ -11,7 +11,6 @@
  */
 
 export interface Polaroid {
-  caption: string;
   /** Which margin the print hangs in. */
   side: "L" | "R";
   /** Centre y, as a fraction of the viewport height. */
@@ -38,20 +37,20 @@ export interface Polaroid {
 }
 
 const polaroids: readonly Polaroid[] = [
-  { caption: "Behind the lens",      side: "L", y: 0.17, w: 200, h: 240, rot: -6, tone: "#7A3C3C", delay: -1,   inset: 0.3, phone: "top", src: "jainam_b_w_lrk_dv1k6q" },
-  { caption: "Location scout",       side: "L", y: 0.42, w: 210, h: 150, rot:  4, tone: "#6F8A5F", delay: -2.5, inset: 0.75, phone: "top", src: "Snapchat-1939284975_1_q3rhot" },
-  { caption: "On set · Golden Hour", side: "L", y: 0.64, w: 230, h: 160, rot:  5, tone: "#21364F", delay: -4,   inset: 0.2, phone: "bottom", src: "IMG_20240504_061242_makxde" },
-  { caption: "Night Market",         side: "L", y: 0.88, w: 170, h: 130, rot: -9, tone: "#8B7B66", delay: -6.5, inset: 0.65, phone: null, src: "Picsart_24-01-23_01-52-35-601_fqx9an" },
-  { caption: "The Atelier · BTS",    side: "R", y: 0.15, w: 220, h: 160, rot:  6, tone: "#4B4038", delay: -5,   inset: 0.7, phone: "top", src: "IMG_20250920_152946_x4zku2" },
-  { caption: "Self portrait",        side: "R", y: 0.4,  w: 180, h: 230, rot: -4, tone: "#2B2622", delay: -3,   inset: 0.25, phone: "top", src: "DSC05230_mp1ead" },
-  { caption: "Colour suite",         side: "R", y: 0.66, w: 240, h: 170, rot: -3, tone: "#5C5F63", delay: -7.5, inset: 0.6, phone: "bottom", src: "DSC00935_c6tlq1" },
-  { caption: "Wedding day",          side: "R", y: 0.89, w: 170, h: 125, rot:  8, tone: "#3D4A3F", delay: -8,   inset: 0.3, phone: null, src: "Videoshot_20250426_133800_epkxjd" },
+  { side: "L", y: 0.17, w: 200, h: 240, rot: -6, tone: "#7A3C3C", delay: -1,   inset: 0.3, phone: "top", src: "jainam_b_w_lrk_dv1k6q" },
+  { side: "L", y: 0.42, w: 210, h: 150, rot:  4, tone: "#6F8A5F", delay: -2.5, inset: 0.75, phone: "top", src: "Snapchat-1939284975_1_q3rhot" },
+  { side: "L", y: 0.64, w: 230, h: 160, rot:  5, tone: "#21364F", delay: -4,   inset: 0.2, phone: "bottom", src: "IMG_20240504_061242_makxde" },
+  { side: "L", y: 0.88, w: 170, h: 130, rot: -9, tone: "#8B7B66", delay: -6.5, inset: 0.65, phone: null, src: "Picsart_24-01-23_01-52-35-601_fqx9an" },
+  { side: "R", y: 0.15, w: 220, h: 160, rot:  6, tone: "#4B4038", delay: -5,   inset: 0.7, phone: "top", src: "IMG_20250920_152946_x4zku2" },
+  { side: "R", y: 0.4,  w: 180, h: 230, rot: -4, tone: "#2B2622", delay: -3,   inset: 0.25, phone: "top", src: "DSC05230_mp1ead" },
+  { side: "R", y: 0.66, w: 240, h: 170, rot: -3, tone: "#5C5F63", delay: -7.5, inset: 0.6, phone: "bottom", src: "DSC00935_c6tlq1" },
+  { side: "R", y: 0.89, w: 170, h: 125, rot:  8, tone: "#3D4A3F", delay: -8,   inset: 0.3, phone: null, src: "Videoshot_20250426_133800_epkxjd" },
 ];
 
 export const info = {
   name: "JAINAM BHAVSAR",
   quote: "“I was CREATED to CREATE.”",
-  bio: "At 10, I slowly approached a dragonfly and captured it with a Canon SLR, and that one frame started everything. Today, I'm Jainam Bhavsar, a Gandhinagar-based photographer, graphic designer and video editor with over six years of professional experience. I shoot weddings, pre-wedding stories, fashion, portraits, products, interiors, landscapes, street, wildlife and astrophotography, and I handle everything from planning and lighting to editing and delivery. I also design logos, posters and merchandise.Off the clock, I'm a passionate gamer who captures cinematic shots inside game worlds through virtual photography.",
+  bio: "At 10, I slowly approached a dragonfly and captured it with a Canon SLR, and that one frame started everything. Today, I'm Jainam Bhavsar, a Gandhinagar-based photographer, graphic designer and video editor with over six years of professional experience. I shoot weddings, pre-wedding stories, fashion, portraits, products, interiors, landscapes, street, wildlife and astrophotos, and I handle everything from planning and lighting to editing and delivery. I also design logos, posters and merchandise.Off the clock, I'm a passionate gamer who captures cinematic shots inside game worlds through virtual photos.",
   portrait: { src: "3K3A9679_g5ahnq", alt: "Jainam Bhavsar holding a grey kitten", width: 1200, height: 1500 },
   contact: {
     instagram: { label: "@thatboiiijnm", href: "https://instagram.com/thatboiiijnm" },

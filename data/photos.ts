@@ -2,7 +2,7 @@ import sizes from './photo-sizes.json';
 
 /**
  * ─────────────────────────────────────────────────────────────────────────
- *  THE PHOTOGRAPHY ROOMS (/photography), in the order they hang.
+ *  THE PHOTOS ROOMS (/photos), in the order they hang.
  *
  *  • `id` is the photo's Cloudinary public id (without the folder prefix,
  *    see NEXT_PUBLIC_CLOUDINARY_PREFIX). The photos are not in the repo.
@@ -30,7 +30,7 @@ const S = sizes as Record<string, { w: number; h: number }>;
 const p = (id: string, title: string, caption: string): Photo => ({ id, title, caption, ...S[id] });
 
 export const rooms: Room[] = [
-  { slug: 'couple', title: 'Love Stories', desc: 'An easy afternoon by the water.', place: 'TODO', year: 'TODO', photos: [
+  { slug: 'couple', title: 'Love Stories', categoryId: 'wedding', desc: 'An easy afternoon by the water.', place: 'TODO', year: 'TODO', photos: [
     p('DSC03790_zkvegr', 'Piggyback', 'TODO'),
     p('DSC04259-2_vmsjup', 'Window', 'TODO'),
     p('DSC03412_iapslo', 'Garden', 'TODO'),
@@ -71,7 +71,7 @@ export const rooms: Room[] = [
     p('Indian_Rock_Python_02_Portrait_lhvbmr', 'Indian rock python', 'TODO place'),
   ]},
   
-  { slug: 'auto-mobiles', title: 'Automobiles', categoryId: 'motorsport', desc: 'Panning at track speed.', place: 'TODO', year: '2025', photos: [
+  { slug: 'auto-mobiles', title: 'Automobiles', categoryId: 'automobiles', desc: 'Panning at track speed.', place: 'TODO', year: '2025', photos: [
     p('DSC02843_eksaxc', 'Pan I', 'TODO track · 2025'),
     p('DSC03058_gfzldw', 'Leaning in', 'TODO track · 2025'),
     p('DSC03513_j6uttu', 'Exhaust', 'TODO track · 2025'),
@@ -110,7 +110,7 @@ export const rooms: Room[] = [
     p('DSC05148-2_-_Copy_wi63f2', 'Sill', 'Home · 2025'),
     p('DSC05399_mq7ohd', 'Pink', 'Home · 2025'),
   ]},
-  { slug: 'everyday-frames', title: 'Everyday Frames', desc: 'Storytelling through everyday moments.', place: 'TODO', year: 'TODO', photos: [
+  { slug: 'everyday-frames', title: 'Everyday Frames', categoryId: 'everyday-frames', desc: 'Storytelling through everyday moments.', place: 'TODO', year: 'TODO', photos: [
     p('Snapchat-1939284975_1_q3rhot', 'Under the tree', 'TODO'),
     p('IMG_20250920_152638_f6jdzc', 'White', 'TODO'),
     p('Seputar_Gcam27_May_18_05._Natural_HD_Blur_2_2_yw6wht', 'Arch', 'TODO'),

@@ -22,7 +22,7 @@ interface Props {
 }
 
 /**
- * The light layout shared by /photography and /videos: category links, the
+ * The light layout shared by /photos and /videos: category links, the
  * media list (children) and the back-to-top arrow.
  */
 export function CategoryShell({ navLabel, categories, active, onSelect, fading, announce, covered, children }: Props) {
@@ -51,7 +51,7 @@ export function CategoryShell({ navLabel, categories, active, onSelect, fading, 
 
       {/* the same signature + credit as Home's category index */}
       <footer className="xs qa__muted qa__credit cp-credit" aria-hidden={covered ? true : undefined}>
-        <span className="qa__sign">Jainam Bhavsar · Photography &amp; Film</span>
+        <span className="qa__sign">Jainam Bhavsar · Photos &amp; Film</span>
         <span>© Made by Prutha Desai</span>
       </footer>
 

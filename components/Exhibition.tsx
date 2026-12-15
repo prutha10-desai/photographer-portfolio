@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Project, ProjectType } from "@/types/project";
 import { exhibitions } from "@/data/exhibitions";
-import { shown, todoFields, type Room } from "@/data/photography";
+import { shown, todoFields, type Room } from "@/data/photos";
 import { roomProject } from "@/lib/rooms";
 import { splitRoom } from "@/lib/roomLayout";
 import { cldPoster, cldPreview, cldUrl, hasCloudinary, warnIfNoCloudinary } from "@/lib/cloudinary";
@@ -22,7 +22,7 @@ import { findCategory } from "@/data/categories";
 
 /**
  * A quiet gallery walk: one work per full-screen "wall", snapping vertically.
- * Shared by the Videos and Photography pages.
+ * Shared by the Videos and Photos pages.
  */
 
 type Hang = "center" | "left" | "right";
@@ -30,14 +30,14 @@ type Hang = "center" | "left" | "right";
 export type Wall =
   | { kind: "entrance"; key: string; place: string; seen: number }
   | {
-      /** Photography: one room (or one balanced part of a big room) per wall. */
+      /** Photos: one room (or one balanced part of a big room) per wall. */
       kind: "room";
       key: string;
       place: string;
       /** The last photograph number on this wall (what the counter shows). */
       seen: number;
       room: Room;
-      /** Room number, from the order in data/photography.ts. */
+      /** Room number, from the order in data/photos.ts. */
       roomNo: number;
       /** Which part of the room this wall is (1-based), out of `parts`. */
       part: number;
@@ -161,7 +161,7 @@ export function buildWalls(
 interface Props {
   type: ProjectType;
   projects: Project[];
-  /** Photography: the rooms from data/photography.ts (videos leave it out). */
+  /** Photos: the rooms from data/photos.ts (videos leave it out). */
   rooms?: Room[];
   /** False while a modal is open — keyboard navigation pauses. */
   enabled: boolean;
@@ -174,7 +174,7 @@ interface Props {
   jump?: { key: string; n: number } | null;
   /**
    * "snap": native scroll-snap (default). "reel": the 3D Film Reel (Videos).
-   * "rack": the Rack Focus pull (Photography). Both of those page through
+   * "rack": the Rack Focus pull (Photos). Both of those page through
    * the walls with useWallPager instead of scrolling.
    */
   transition?: "snap" | "reel" | "rack";
@@ -267,7 +267,7 @@ export function Exhibition({
   useEffect(() => {
     warnIfNoCloudinary();
     if (process.env.NODE_ENV !== "development") return;
-    const [todo, file] = type === "photography" ? [todoFields(rooms), "photography"] : [videoTodoFields(videoWalls), "videos"];
+    const [todo, file] = type === "photos" ? [todoFields(rooms), "photos"] : [videoTodoFields(videoWalls), "videos"];
     if (todo.length) console.warn(`[${file}] ${todo.length} fields in data/${file}.ts still say TODO (hidden on the page):\n  ${todo.join("\n  ")}`);
   }, [type, rooms, videoWalls]);
 
@@ -283,7 +283,7 @@ export function Exhibition({
   useEffect(() => {
     const land = landing.current;
     if (land && land.index === here) {
-      // a category from Home: focus the Room's title (Photography) or the film (Videos)
+      // a category from Home: focus the Room's title (Photos) or the film (Videos)
       landing.current = null;
       focusNext.current = false;
       const wall = scroller.current?.querySelector<HTMLElement>(`[data-index="${here}"]`);
@@ -351,8 +351,8 @@ export function Exhibition({
     else snapTo(i, true);
   }, [jump, walls, paged, pageTo, snapTo]);
 
-  // Home's Category Index links here as /photography#<id> or /videos#<id>: open straight at the
-  // category's first Room wall (Photography) or first film (Videos). On arrival it jumps with no
+  // Home's Category Index links here as /photos#<id> or /videos#<id>: open straight at the
+  // category's first Room wall (Photos) or first film (Videos). On arrival it jumps with no
   // animation; a later hash change walks there as usual.
   useEffect(() => {
     const land = (instant: boolean) => {
@@ -363,8 +363,8 @@ export function Exhibition({
         return false; // a malformed hash: just the entrance
       }
       const category = id ? findCategory(id, type) : undefined;
-      // Photography also takes a room's slug: /photography#wildlife
-      const room = !category && id && type === "photography" ? rooms.find((r) => r.slug === id) : undefined;
+      // Photos also takes a room's slug: /photos#wildlife
+      const room = !category && id && type === "photos" ? rooms.find((r) => r.slug === id) : undefined;
       if (!category && !room) return false;
       const i = walls.findIndex((w) =>
         w.kind === "room"
@@ -449,7 +449,7 @@ export function Exhibition({
   }, [enabled, paged, snapTo, walls.length]);
 
   const current = walls[Math.min(here, walls.length - 1)];
-  const other = type === "video" ? "/photography" : "/videos";
+  const other = type === "video" ? "/photos" : "/videos";
 
   const railMarks = useMemo<RailMark[]>(
     () =>
@@ -497,7 +497,7 @@ export function Exhibition({
   const renderWall = (wall: Wall, i: number): ReactNode => {
     switch (wall.kind) {
       case "entrance": {
-        if (type === "photography") {
+        if (type === "photos") {
           const text = entranceText(type, rooms, works);
           const firstPhoto = rooms.find((r) => r.photos.length)?.photos[0];
           return (
@@ -508,7 +508,7 @@ export function Exhibition({
               onEnter={works > 0 ? () => goTo(1, true) : undefined}
               active={paged ? here === 0 : undefined}
               image={
-                exhibitions.photography.entranceImage ?? (firstPhoto && hasCloudinary ? cldUrl(firstPhoto.id, 2400) : undefined)
+                exhibitions.photos.entranceImage ?? (firstPhoto && hasCloudinary ? cldUrl(firstPhoto.id, 2400) : undefined)
               }
             />
           );
@@ -529,7 +529,7 @@ export function Exhibition({
         return (
           <Entrance
             type={type}
-            projects={type === "photography" ? rooms : projects}
+            projects={type === "photos" ? rooms : projects}
             works={works}
             onEnter={() => goTo(1)}
           />
@@ -587,7 +587,7 @@ export function Exhibition({
               </button>
               <span aria-hidden="true">·</span>
               <Link href={other} className="link">
-                {type === "video" ? "See photography" : "See videos"}
+                {type === "video" ? "See photos" : "See videos"}
               </Link>
               <span aria-hidden="true">·</span>
               <Link href="/" className="link">
@@ -606,7 +606,7 @@ export function Exhibition({
         className="exhibition"
         data-transition={transition}
         tabIndex={-1}
-        aria-label={type === "video" ? "Videos exhibition" : "Photography exhibition"}
+        aria-label={type === "video" ? "Videos exhibition" : "Photos exhibition"}
       >
         {walls.map((wall, i) => {
           const away = paged && i !== here;
@@ -671,7 +671,7 @@ function entranceText(type: ProjectType, projects: { year?: string }[], works: n
       : isVideo
         ? `${pad(works)} ${works === 1 ? "film" : "films"}, one per wall.`
         : `${pad(works)} ${works === 1 ? "photograph" : "photographs"} in ${projects.length} ${projects.length === 1 ? "series" : "series"}.`;
-  return { eyebrow, title: isVideo ? "Videos" : "Photography", line };
+  return { eyebrow, title: isVideo ? "Videos" : "Photos", line };
 }
 
 function Entrance({ type, projects, works, onEnter }: { type: ProjectType; projects: { year?: string }[]; works: number; onEnter: () => void }) {
