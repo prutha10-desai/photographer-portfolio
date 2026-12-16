@@ -129,7 +129,7 @@ export const categories: VideoCategory[] = [
     title: 'Interior film',
     videos: [
       v('INTERIOR_01_FINAL_KAIROS_MEDIAmp4_ifbol2', 'Kairos Media Interior', 'TODO', 'Shot & edited', 'TODO', '16:9'),
-      v('HABITAT_DESTRUCTION_FINAL_isxtza', 'Habitat Destruction', 'TODO', 'Shot & edited', 'TODO', '16:9'),
+      
       v('Copy_of_Achija_Restaurant_video_by_JAINAM_i3cs75', 'Achija', 'Achija Restaurant', 'Shot & edited', 'TODO', '9:16'),
       v('Copy_of_Interior_Reception_work_space_ifqs58', 'Reception & Workspace', 'TODO', 'Shot & edited', 'TODO', '16:9'),
     ],
@@ -143,6 +143,7 @@ export const categories: VideoCategory[] = [
       v('Copy_of_AADHYA_BIRTHDAY_txebme', 'Aadhya Birthday', 'Aadhya', 'Shot & edited', '2025', '9:16', {
         categoryId: 'documentary',
       }),
+      v('HABITAT_DESTRUCTION_FINAL_isxtza', 'Habitat Destruction', 'TODO', 'Shot & edited', 'TODO', '16:9'),
       v('Matheran_01_guojnc', 'Matheran', 'Matheran', 'Shot & edited', 'TODO', '9:16'),
     ],
   },

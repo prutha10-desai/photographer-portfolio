@@ -118,7 +118,7 @@ export const rooms: Room[] = [
     p('DSC_0234_wpb6c8', 'Hills', 'TODO'),
     p('DSC01403_afepn3', 'Corridor', 'TODO'),
     p('DSC01445_uddxqz', 'Light at the end', 'TODO'),
-    p('DSC01491_qu0lrr', 'Steps', 'TODO'),
+    
     p('IMG_20250806_110739_obzthu', 'Path in fog', 'TODO · 2025'),
     p('IMG_20250807_125426_wym8q8', 'Rails I', 'TODO · 2025'),
     p('IMG_20250807_125401_qh7qjq', 'Rails II', 'TODO · 2025'),
