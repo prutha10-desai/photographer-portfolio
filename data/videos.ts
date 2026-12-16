@@ -99,9 +99,30 @@ export const categories: VideoCategory[] = [
     desc: 'Reels made by Jainam Bhavsar for car accessories.',
     layout: 'reels',
     videos: [
-      v('FORTUNER_PPF_WORK_z0rmsk', 'Fortuner PPF', 'Dharti Car Accessories', 'Shot & edited', '2025', '9:16'),
-      v('Scorpio_Classic_CERAMIC_COATING_hbldpa', 'Scorpio Ceramic', 'Dharti Car Accessories', 'Shot & edited', '2025', '9:16'),
-      v('Velar_floor_mats_dh8bg2', 'Velar Floor Mats', 'Dharti Car Accessories', 'Shot & edited', '2025', '9:16'),
+      v('FORTUNER_PPF_WORK_z0rmsk', 'Fortuner PPF', 'Dharti Car Accessories', 'Shot & edited', '2025', '9:16', {
+        poster: 5,
+      }),
+      v('Scorpio_Classic_CERAMIC_COATING_hbldpa', 'Scorpio Ceramic', 'Dharti Car Accessories', 'Shot & edited', '2025', '9:16', {
+        poster: 8,
+      }),
+      v('Velar_floor_mats_dh8bg2', 'Velar Floor Mats', 'Dharti Car Accessories', 'Shot & edited', '2025', '9:16', {
+        poster: 2,
+      }),
+      v('Tata_nexon_01_seat_cover_gzkxin', 'Tata Nexon Seatcover Glazing', 'Dharti Car Accessories', 'Shot & edited', '2025', '9:16', {
+        poster: 11,
+      }),
+      v('KIA_SONET_CERAMIC_MAINTENANCE_wuewtd', 'Kia Sonet Ceramic Maintenance', 'Dharti Car Accessories', 'Shot & edited', '2025', '9:16', {
+        poster: 35,
+      }),
+      v('Wagon_R_seat_covers_gqch9o', 'Wagon R Seatcover Glazing', 'Dharti Car Accessories', 'Shot & edited', '2025', '9:16', {
+        poster: 8,
+      }),
+      v('Toyota_hyrider_seat_covers_j2qu5v', 'Toyota Hyrider Seatcovers Glazing', 'Dharti Car Accessories', 'Shot & edited', '2025', '9:16', {
+        poster: 8,
+      }),
+      v('Tata_Altroz_Seat_coverz_vxqpyd', 'Tata Altroz Seatcovers Glazing', 'Dharti Car Accessories', 'Shot & edited', '2025', '9:16', {
+        poster: 5,
+      }),
     ],
   },
   {
