@@ -175,9 +175,7 @@ export function CategoryIndex({ variant, hidden = false, enabled = true, onTop, 
       inert={(scene && hidden) || undefined}
     >
       {/* 1 · the wall's warm centre fades into the section */}
-      <div className="qa__seam" aria-hidden="true">
-        <span className="xs qa__seam-label">↓ Below the Salon Wall</span>
-      </div>
+      <div className="qa__seam" aria-hidden="true" />
 
       {/* 2 · header */}
       <div className="qa__head">

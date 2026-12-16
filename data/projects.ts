@@ -7,13 +7,12 @@ import { rooms } from "@/data/photos";
  *  THE HOME PAGE WORK: the Contact Sheet hero, the Salon Wall and the
  *  category index all show these projects. Media is on Cloudinary.
  *
- *  • Video project: spread `...film("<video public id>")` into it. The
- *    poster, the silent hover preview and the full video all come from that
- *    one id. Use film(id, { poster: 8, previewStart: 7 }) to pick the poster
- *    frame and where the 5 s preview starts (in seconds, default 2).
- *  • Photo project: `thumbnail: cover("<photo public id>")` is the picture on
- *    the wall; `images: photos([...])` are the photos it opens, each
- *    ["<public id>", "Title"] (the title is optional).
+ *  • Photo project: the first argument to photoWork is its thumbnail image's
+ *    Cloudinary public id; the remaining arguments are photo room slugs.
+ *  • Video project: spread `...film("<video public id>")` into it. Set
+ *    `thumbnailId` to a Cloudinary image public id to use a custom thumbnail;
+ *    leave it blank to use a frame from the video. `poster` selects that frame
+ *    and `previewStart` sets where the 5 s preview starts (default 2).
  *  • Public ids are written without a file extension, as Cloudinary shows them.
  *  • The wall has 8 hand-placed frames (data/salon.ts): project-01 / 03 / 06
  *    / 07 / 08 are wide, project-02 and 05 are tall, project-04 is a small
@@ -29,7 +28,7 @@ import { rooms } from "@/data/photos";
 const cover = (id: string) => (hasCloudinary ? cldUrl(id, 1000) : "");
 
 /** Keep homepage photo projects in sync with the photos rooms. */
-const photoWork = (...slugs: string[]): Pick<Project, "thumbnail" | "images"> => {
+const photoWork = (thumbnailId: string, ...slugs: string[]): Pick<Project, "thumbnail" | "images"> => {
   const selectedRooms = slugs.map((slug) => {
     const room = rooms.find((candidate) => candidate.slug === slug);
     if (!room) throw new Error(`Unknown photos room "${slug}" in data/projects.ts.`);
@@ -40,13 +39,20 @@ const photoWork = (...slugs: string[]): Pick<Project, "thumbnail" | "images"> =>
   );
   const first = images[0];
   if (!first?.id) throw new Error(`Photos rooms ${slugs.join(", ")} have no photos.`);
-  return { thumbnail: cover(first.id), images };
+  return { thumbnail: cover(thumbnailId), images };
 };
 
 /** Poster, hover preview and full video, all from one Cloudinary video id. */
-const film = (id: string, { poster = 2, previewStart = 2 } = {}) =>
+const film = (
+  id: string,
+  { poster = 2, previewStart = 2, thumbnailId = "" }: { poster?: number; previewStart?: number; thumbnailId?: string } = {},
+) =>
   hasCloudinary
-    ? { thumbnail: cldPoster(id, poster, 1280), preview: cldPreview(id, previewStart), video: cldVideo(id, 1280) }
+    ? {
+        thumbnail: thumbnailId ? cover(thumbnailId) : cldPoster(id, poster, 1280),
+        preview: cldPreview(id, previewStart),
+        video: cldVideo(id, 1280),
+      }
     : { thumbnail: "" };
 
 export const projects: Project[] = [
@@ -57,7 +63,7 @@ export const projects: Project[] = [
     category: "WEDDING",
     categoryId: "wedding",
     type: "photos",
-    ...photoWork("couple"),
+    ...photoWork("DSC03790_zkvegr", "couple"),
     description: "Couples, old streets and easy afternoons.",
     director: "Jainam Bhavsar",
     order: 1,
@@ -71,7 +77,9 @@ export const projects: Project[] = [
     category: "TRAVEL FILM",
     categoryId: "cinematography",
     type: "video",
-    ...film("Copy_of_Welcome_to_Zanskar_JAINAM_BHAVSAR_xpvnbn"),
+    ...film("Copy_of_Welcome_to_Zanskar_JAINAM_BHAVSAR_xpvnbn", {
+      thumbnailId: "", // Optional Cloudinary image public id; blank uses the video poster.
+    }),
     location: "Zanskar, Ladakh",
     client: "Personal",
     director: "Jainam Bhavsar",
@@ -86,7 +94,7 @@ export const projects: Project[] = [
     category: "AUTOMOBILES",
     categoryId: "automobiles",
     type: "photos",
-    ...photoWork("auto-mobiles"),
+    ...photoWork("DSC02843_eksaxc", "auto-mobiles"),
     description: "Panning at track speed.",
     director: "Jainam Bhavsar",
     year: "2025",
@@ -100,7 +108,7 @@ export const projects: Project[] = [
     category: "PORTRAITS",
     categoryId: "portraits",
     type: "photos",
-    ...photoWork("portraits-1"),
+    ...photoWork("f13927680_lcjpkb", "portraits-1"),
     director: "Jainam Bhavsar",
     order: 4,
     placeholderColor: "#2B2622",
@@ -112,7 +120,7 @@ export const projects: Project[] = [
     category: "WILDLIFE",
     categoryId: "wildlife",
     type: "photos",
-    ...photoWork("wildlife"),
+    ...photoWork("leopard_01_zzylx3", "wildlife"),
     description: "Patience, low light, and the moment an animal looks back.",
     director: "Jainam Bhavsar",
     order: 5,
@@ -126,7 +134,9 @@ export const projects: Project[] = [
     category: "WEDDING DECOR",
     categoryId: "wedding-film",
     type: "video",
-    ...film("Copy_of_Jay_ambe_flower_mart_01_cxpbrr"),
+    ...film("Copy_of_Jay_ambe_flower_mart_01_cxpbrr", {
+      thumbnailId: "jaiambe_thumbnail_ji8aus", // Optional Cloudinary image public id; blank uses the video poster.
+    }),
     client: "Jay Ambe Flower Mart",
     director: "Jainam Bhavsar",
     order: 6,
@@ -140,7 +150,7 @@ export const projects: Project[] = [
     category: "COMMERCIAL",
     categoryId: "product",
     type: "photos",
-    ...photoWork("product", "dhi-by-dhara"),
+    ...photoWork("Copy_of_Black_pepper_peanut_krj48s", "product", "dhi-by-dhara"),
     description: "Packaging, products and chrome.",
     director: "Jainam Bhavsar",
     order: 7,
@@ -153,7 +163,7 @@ export const projects: Project[] = [
     category: "EVERYDAY FRAMES",
     categoryId: "everyday-frames",
     type: "photos",
-    ...photoWork("everyday-frames"),
+    ...photoWork("Snapchat-1939284975_1_q3rhot", "everyday-frames"),
     description: "Storytelling through everyday moments.",
     director: "Jainam Bhavsar",
     order: 8,

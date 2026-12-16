@@ -27,14 +27,6 @@
   margin: 0 calc(var(--edge) * -1);
   background: var(--bg);
 }
-.qa__seam-label {
-  position: absolute;
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  color: var(--muted);
-}
 
 /* 2 · header */
 .qa__head {
@@ -116,11 +108,6 @@
 }
 
 /* phones */
-@media (max-width: 760px) {
-  .qa__seam-label {
-    display: none;
-  }
-}
 @media (max-width: 640px) {
   .qa__head {
     padding: 40px 0 32px;

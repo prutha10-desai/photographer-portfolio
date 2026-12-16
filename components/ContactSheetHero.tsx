@@ -53,8 +53,6 @@ const isWide = () => window.matchMedia(WIDE).matches;
 /** No hover: a tap selects a frame first (caption + PLAY / VIEW), a second tap opens it. */
 const TOUCH = "(hover: none)";
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
 export function ContactSheetHero({ projects, hidden, active, onEnter, onOpen, ref }: Props) {
   const copies = useSyncExternalStore(watchWide, isWide, () => false) ? 4 : 2;
 
@@ -254,10 +252,6 @@ export function ContactSheetHero({ projects, hidden, active, onEnter, onOpen, re
           </span>
           <span className="frame__cue xs" aria-hidden="true">
             {p.type === "video" ? "Play" : "View"}
-          </span>
-          <span className="frame__no xs">
-            {pad(index + 1)}
-            {letter}
           </span>
         </button>,
       );
