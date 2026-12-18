@@ -56,7 +56,7 @@ export const rooms: Room[] = [
     p('DSC04061_kqocpy', 'A Bridal Portrait', 'TODO'),
     p('DSC04423-3_ics4xn', 'A Quiet Glance', 'TODO'),
     p('DSC07358_sib1nt', 'Blue-Lit Performance', 'TODO'),
-    p('DSC04096_2_kbdgyz', 'Monochrome Bride', 'TODO'),
+  
     p('DSC04021_k2gqgp', 'Bridal Gold', 'TODO'),
     
   ]},
